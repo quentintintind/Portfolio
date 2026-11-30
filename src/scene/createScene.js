@@ -9,32 +9,20 @@ import {
 } from '../data/projects.js';
 
 export function createPortfolioScene() {
-  // 1. Scène et caméra
   const scene = new THREE.Scene();
-
-  // ==========================================================================
-  // FOND DE LA SCÈNE (à décommenter / adapter plus tard si tu veux un fond)
-  // ==========================================================================
-  // Option A : Couleur unie
-  // scene.background = new THREE.Color(0x0b0f17);
-  //
-  // Option B : Image / texture de fond (décommenter et remplacer le chemin)
-  // const bgTexture = new THREE.TextureLoader().load('/images/fond.png');
-  // bgTexture.colorSpace = THREE.SRGBColorSpace;
-  // scene.background = bgTexture;
-  //
-  // Option C : Brouillard léger pour fondre la profondeur (utile si fond animé / grilles / étoiles)
-  // scene.fog = new THREE.FogExp2(0x0b0f17, 0.04);
 
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1000);
   camera.position.copy(CAM_POS);
   camera.lookAt(CAM_TARGET);
 
-  // 2. Éclairage
   scene.add(new THREE.AmbientLight(0xffffff, 2.0));
   const dirLight = new THREE.DirectionalLight(0x00f0ff, 3.2);
   dirLight.position.set(4, 5, 5);
   scene.add(dirLight);
+
+  // Groupe parent contenant toutes les jewel cases alignées
+  const casesGroup = new THREE.Group();
+  scene.add(casesGroup);
 
   const gltfLoader = new GLTFLoader();
   const textureLoader = new THREE.TextureLoader();
@@ -44,12 +32,14 @@ export function createPortfolioScene() {
 
   const state = {
     boombox: null,
+    boomboxCd: null,
     speakers: null,
     speakersBaseScale: null,
     hoveredItem: null,
+    casesGroup,
+    scrollTargetX: 0,
   };
 
-  // 3. Chargement de la BOOMBOX
   gltfLoader.load(
     '/models/boombox.glb',
     (gltf) => {
@@ -58,13 +48,6 @@ export function createPortfolioScene() {
       boombox.position.copy(BOOMBOX_POS);
       scene.add(boombox);
       state.boombox = boombox;
-
-      // Chargement du CD dédié à la boombox (invisible au départ)
-      const boomboxCd = cdGltf.scene.clone();
-      boomboxCd.visible = false;
-      boomboxCd.scale.setScalar(0.45); // ajuste la taille du CD sur la boombox si besoin
-      boombox.add(boomboxCd);
-      state.boomboxCd = boomboxCd;
 
       const speakersMesh = boombox.getObjectByName('boombox_boombox_speakers_0');
       state.speakers = speakersMesh || null;
@@ -76,19 +59,33 @@ export function createPortfolioScene() {
     (error) => console.error('Erreur chargement boombox :', error)
   );
 
-  // 4. Chargement des Jewel Cases + CDs
   Promise.all([
     gltfLoader.loadAsync('/models/jewel-case.glb'),
     gltfLoader.loadAsync('/models/cd.glb'),
   ])
     .then(([caseGltf, cdGltf]) => {
-      PROJECTS.forEach((project, index) => {
+      // CD dédié à la boombox
+      if (state.boombox && !state.boomboxCd) {
+        const boomboxCd = cdGltf.scene.clone();
+        boomboxCd.visible = false;
+        boomboxCd.scale.setScalar(0.45);
+        state.boombox.add(boomboxCd);
+        state.boomboxCd = boomboxCd;
+      }
+
+      PROJECTS.forEach((project) => {
         const jewelCase = caseGltf.scene.clone();
         const cd = cdGltf.scene.clone();
         const caseFront = jewelCase.getObjectByName('Case_Front') || null;
-        const caseFrontBaseRotZ = caseFront ? caseFront.rotation.z : 0;
+        const caseFrontBaseRot = caseFront
+          ? {
+              x: caseFront.rotation.x,
+              y: caseFront.rotation.y,
+              z: caseFront.rotation.z,
+            }
+          : { x: 0, y: 0, z: 0 };
 
-        const baseX = (project.x ?? -1.6) + index * 1.1;
+        const baseX = project.x ?? 0;
         const basePos = new THREE.Vector3(baseX, 0, 0);
         const bgPos = new THREE.Vector3(baseX, -0.1, -1.35);
         const baseCaseScale = 0.5;
@@ -97,13 +94,11 @@ export function createPortfolioScene() {
         jewelCase.position.copy(basePos);
         jewelCase.rotation.set(0, 0, 0);
 
-        // CD enfant de jewelCase, sans rotation
         const cdBasePos = new THREE.Vector3(0, -0.05, -0.02);
         cd.position.copy(cdBasePos);
         cd.rotation.set(0, 0, 0);
         cd.scale.setScalar(1);
 
-        // Application de la pochette
         if (project.coverUrl) {
           const coverTexture = textureLoader.load(project.coverUrl);
           coverTexture.colorSpace = THREE.SRGBColorSpace;
@@ -124,7 +119,7 @@ export function createPortfolioScene() {
         }
 
         jewelCase.add(cd);
-        scene.add(jewelCase);
+        casesGroup.add(jewelCase);
 
         const dirToCam = new THREE.Vector3()
           .subVectors(camera.position, basePos)
@@ -137,7 +132,7 @@ export function createPortfolioScene() {
           cd,
           cdBasePos,
           caseFront,
-          caseFrontBaseRotZ,
+          caseFrontBaseRot,
           basePos,
           hoverPos,
           bgPos,
@@ -145,6 +140,7 @@ export function createPortfolioScene() {
           hovered: false,
           selectElapsed: 0,
           cdArrivedAt: null,
+          cdHandedOff: false,
         };
 
         jewelCase.traverse((child) => {

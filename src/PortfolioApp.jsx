@@ -1,10 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { usePortfolioCanvas } from './hooks/usePortfolioCanvas.js';
+import { useAudioPlaylist } from './hooks/useAudioPlaylist.js';
 import { HoverTooltip } from './components/HoverTooltip.jsx';
 import { ProjectPanel } from './components/ProjectPanel.jsx';
+import { AudioPlayerBar } from './components/AudioPlayerBar.jsx';
+
+import {
+  SCROLL_MIN_X,
+  SCROLL_MAX_X,
+  SCROLL_SENSITIVITY,
+  SCROLL_STEP,
+} from './data/projects.js';
 
 export function PortfolioApp() {
   const containerRef = useRef(null);
+  const sceneStateRef = useRef(null);
 
   const [tooltip, setTooltip] = useState({
     visible: false,
@@ -14,6 +24,13 @@ export function PortfolioApp() {
 
   const [selectedProject, setSelectedProject] = useState(null);
   const selectedIdRef = useRef(null);
+
+  const [scrollFlags, setScrollFlags] = useState({
+    canScrollLeft: false,
+    canScrollRight: false,
+  });
+
+  const audio = useAudioPlaylist(selectedProject);
 
   // Synchronise la ref avec l'état React pour que Three.js y accède en direct
   useEffect(() => {
@@ -25,7 +42,38 @@ export function PortfolioApp() {
     selectedIdRef,
     onSelectProject: setSelectedProject,
     onTooltipChange: setTooltip,
+    scrollStateRef: sceneStateRef,
+    onScrollStateChange: setScrollFlags,
   });
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const handleWheel = (e) => {
+      if (selectedIdRef.current !== null || !sceneStateRef.current) return;
+      const delta =
+        Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      const nextX =
+        sceneStateRef.current.scrollTargetX - delta * SCROLL_SENSITIVITY;
+      sceneStateRef.current.scrollTargetX = Math.max(
+        SCROLL_MIN_X,
+        Math.min(SCROLL_MAX_X, nextX)
+      );
+    };
+
+    el.addEventListener('wheel', handleWheel, { passive: true });
+    return () => el.removeEventListener('wheel', handleWheel);
+  }, []);
+
+  const nudgeScroll = (dir) => {
+    if (selectedProject !== null || !sceneStateRef.current) return;
+    const nextX = sceneStateRef.current.scrollTargetX + dir * SCROLL_STEP;
+    sceneStateRef.current.scrollTargetX = Math.max(
+      SCROLL_MIN_X,
+      Math.min(SCROLL_MAX_X, nextX)
+    );
+  };
 
   return (
     <div
@@ -37,8 +85,86 @@ export function PortfolioApp() {
         overflow: 'hidden',
       }}
     >
+      <style>{`
+        @keyframes subtleArrowBlink {
+          0%, 100% {
+            opacity: 0.22;
+            transform: translateY(-50%) scale(1);
+          }
+          50% {
+            opacity: 0.62;
+            transform: translateY(-50%) scale(1.06);
+          }
+        }
+        .portfolio-scroll-arrow {
+          position: fixed;
+          top: 50%;
+          z-index: 20;
+          width: 42px;
+          height: 42px;
+          border-radius: 999px;
+          border: 1px solid rgba(0, 240, 255, 0.25);
+          background: rgba(10, 15, 24, 0.42);
+          color: #00f0ff;
+          font-size: 20px;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          animation: subtleArrowBlink 2.2s ease-in-out infinite;
+          transition: opacity 0.25s ease, background 0.2s ease;
+        }
+        .portfolio-scroll-arrow:hover {
+          background: rgba(10, 15, 24, 0.72);
+        }
+      `}</style>
+
+      {/* Flèche gauche : visible s'il y a des jewel cases vers la gauche */}
+      {!selectedProject && scrollFlags.canScrollLeft && (
+        <button
+          type="button"
+          aria-label="Défiler vers la gauche"
+          onClick={() => nudgeScroll(1)}
+          className="portfolio-scroll-arrow"
+          style={{ left: '20px' }}
+        >
+          ‹
+        </button>
+      )}
+
+      {/* Flèche droite : visible s'il y a des jewel cases vers la droite */}
+      {!selectedProject && scrollFlags.canScrollRight && (
+        <button
+          type="button"
+          aria-label="Défiler vers la droite"
+          onClick={() => nudgeScroll(-1)}
+          className="portfolio-scroll-arrow"
+          style={{ right: '20px' }}
+        >
+          ›
+        </button>
+      )}
+
       {/* Tooltip au survol */}
       <HoverTooltip visible={tooltip.visible} x={tooltip.x} y={tooltip.y} />
+
+      {/* Lecteur audio & playlist lié au projet sélectionné */}
+      <AudioPlayerBar
+        currentTrack={audio.currentTrack}
+        playlist={audio.playlist}
+        currentIndex={audio.currentIndex}
+        isPlaying={audio.isPlaying}
+        currentTime={audio.currentTime}
+        duration={audio.duration}
+        volume={audio.volume}
+        hasError={audio.hasError}
+        onTogglePlay={audio.togglePlay}
+        onSeek={audio.seekTo}
+        onVolumeChange={audio.setVolume}
+        onPlayTrackAt={audio.playTrackAt}
+        onNext={audio.nextTrack}
+        onPrev={audio.prevTrack}
+      />
 
       {/* Panneau projet à droite au clic */}
       <ProjectPanel
