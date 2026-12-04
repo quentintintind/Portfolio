@@ -9,6 +9,63 @@ import {
   CAM_TARGET,
 } from '../data/projects.js';
 
+function logBoomboxHierarchy(boombox) {
+  if (!boombox) {
+    console.warn('[Boombox Log] Aucun objet boombox chargé.');
+    return;
+  }
+
+  boombox.updateWorldMatrix(true, true);
+
+  const summary = {
+    totalNodes: 0,
+    meshes: [],
+    materials: new Map(),
+  };
+
+  const pos = new THREE.Vector3();
+  const quat = new THREE.Quaternion();
+  const scale = new THREE.Vector3();
+
+  boombox.traverse((node) => {
+    summary.totalNodes += 1;
+    node.matrixWorld.decompose(pos, quat, scale);
+
+    if (node.isMesh) {
+      const mats = Array.isArray(node.material)
+        ? node.material
+        : [node.material];
+      const matNames = mats.filter(Boolean).map((m) => {
+        if (!summary.materials.has(m.uuid)) {
+          summary.materials.set(m.uuid, {
+            name: m.name || '(sans nom)',
+            type: m.type,
+            emissive: m.emissive ? `#${m.emissive.getHexString()}` : null,
+            emissiveIntensity: m.emissiveIntensity ?? null,
+            hasMap: Boolean(m.map),
+            hasEmissiveMap: Boolean(m.emissiveMap),
+          });
+        }
+        return m.name || '(sans nom)';
+      });
+
+      summary.meshes.push({
+        name: node.name || '(mesh sans nom)',
+        parent: node.parent?.name || '(root)',
+        materials: matNames,
+        localPos: node.position.toArray().map((n) => Number(n.toFixed(3))),
+        worldScale: scale.toArray().map((n) => Number(n.toFixed(3))),
+      });
+    }
+  });
+
+  console.group('[Boombox Log] Inspection de boombox.glb');
+  console.log('Nombre total de nœuds :', summary.totalNodes);
+  console.table(summary.meshes);
+  console.log('Matériaux détectés :', Array.from(summary.materials.values()));
+  console.groupEnd();
+}
+
 export function createPortfolioScene() {
   const scene = new THREE.Scene();
 
@@ -54,6 +111,8 @@ export function createPortfolioScene() {
       boombox.position.copy(BOOMBOX_POS);
       scene.add(boombox);
       state.boombox = boombox;
+
+      logBoomboxHierarchy(boombox);
 
       const speakersMesh = boombox.getObjectByName('boombox_boombox_speakers_0');
       state.speakers = speakersMesh || null;

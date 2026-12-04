@@ -70,6 +70,103 @@ function MediaBlock({ block }) {
   return null;
 }
 
+function ModuleBlock({ block }) {
+  return (
+    <section
+      style={{
+        padding: '12px 14px',
+        borderRadius: '10px',
+        background: 'rgba(255, 255, 255, 0.04)',
+        border: '1px solid rgba(255, 255, 255, 0.1)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '6px',
+      }}
+    >
+      {block.title && (
+        <h3
+          style={{
+            margin: 0,
+            fontSize: '0.86rem',
+            fontWeight: 600,
+            letterSpacing: '0.02em',
+            color: '#f8fafc',
+          }}
+        >
+          {block.title}
+        </h3>
+      )}
+      {block.content && (
+        <p
+          style={{
+            margin: 0,
+            fontSize: '0.86rem',
+            lineHeight: 1.5,
+            color: '#cbd5e1',
+            whiteSpace: 'pre-line',
+          }}
+        >
+          {block.content}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function SkillsBlock({ block }) {
+  const items = Array.isArray(block?.items) ? block.items : [];
+  if (items.length === 0) return null;
+
+  return (
+    <section
+      style={{
+        padding: '12px 14px',
+        borderRadius: '10px',
+        background: 'rgba(255, 255, 255, 0.03)',
+        border: '1px solid rgba(255, 255, 255, 0.1)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '8px',
+      }}
+    >
+      <h3
+        style={{
+          margin: 0,
+          fontSize: '0.84rem',
+          fontWeight: 600,
+          color: '#f8fafc',
+        }}
+      >
+        {block.title || 'Compétences mobilisées'}
+      </h3>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: '6px',
+        }}
+      >
+        {items.map((skill, idx) => (
+          <span
+            key={`${skill}-${idx}`}
+            style={{
+              padding: '4px 9px',
+              borderRadius: '999px',
+              fontSize: '0.76rem',
+              lineHeight: 1.2,
+              color: '#e2e8f0',
+              background: 'rgba(255, 255, 255, 0.08)',
+              border: '1px solid rgba(255, 255, 255, 0.14)',
+            }}
+          >
+            {skill}
+          </span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function ProjectPanel({ project, isReady = false, onClose }) {
   if (!project) return null;
 
@@ -182,10 +279,28 @@ export function ProjectPanel({ project, isReady = false, onClose }) {
         }}
       >
         {blocks.map((block, index) => {
+          if (block.type === 'module') {
+            return (
+              <ModuleBlock
+                key={`${project.id}-module-${index}`}
+                block={block}
+              />
+            );
+          }
+
+          if (block.type === 'skills') {
+            return (
+              <SkillsBlock
+                key={`${project.id}-skills-${index}`}
+                block={block}
+              />
+            );
+          }
+
           if (block.type === 'text') {
             return (
               <p
-                key={index}
+                key={`${project.id}-text-${index}`}
                 style={{
                   margin: 0,
                   fontSize: '0.9rem',
@@ -198,6 +313,7 @@ export function ProjectPanel({ project, isReady = false, onClose }) {
               </p>
             );
           }
+
           return (
             <MediaBlock
               key={`${project.id}-${block.type}-${index}`}

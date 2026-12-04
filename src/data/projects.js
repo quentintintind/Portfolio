@@ -2,18 +2,91 @@ import * as THREE from 'three';
 
 export const CASE_SPACING = 1.1;
 
+// Encodage propre pour gérer les espaces, parenthèses et crochets dans /public/audio
+const audioUrl = (path) => encodeURI(`/audio/${path}`);
+
+// ============================================================================
+// PISTES AUDIO (NOMS EXACTS /public/audio)
+// ============================================================================
 const KERNEL_TRACK = {
   title: 'KERNEL',
   artist: 'Altas Echo',
-  url: '/audio/KERNEL.wav',
+  url: audioUrl('Altas-echo/KERNEL.wav'),
 };
 
 const FOLIE_REMIX_TRACK = {
   title: 'À la folie (Remix)',
   artist: 'Altas Echo',
-  url: '/audio/Remixalalfolie_vo3 .wav',
+  url: audioUrl('Altas-echo/Remixalalfolie_vo3 .wav'),
 };
 
+const ARCADE_PLAYLIST = [
+  {
+    title: 'Menu Theme',
+    artist: 'Mini Arcade BO',
+    url: audioUrl('mini-arcadeBO/menu_backgroundmusic.wav'),
+  },
+  {
+    title: 'Space Invader Theme',
+    artist: 'Mini Arcade BO',
+    url: audioUrl('mini-arcadeBO/sapce_invadermusic.wav'),
+  },
+  {
+    title: 'Snake Theme',
+    artist: 'Mini Arcade BO',
+    url: audioUrl('mini-arcadeBO/snake_backgrounmusic.wav'),
+  },
+  {
+    title: 'Squash Theme',
+    artist: 'Mini Arcade BO',
+    url: audioUrl('mini-arcadeBO/squash_backgroundmusic.wav'),
+  },
+  {
+    title: 'Tetris Theme',
+    artist: 'Mini Arcade BO',
+    url: audioUrl('mini-arcadeBO/tetris_backgroundmusic.wav'),
+  },
+];
+
+const AMERIE_TRACK = {
+  title: '1 Thing (DJibouti Dub) [Master]',
+  artist: 'Amerie',
+  url: audioUrl('Amerie - 1 Thing (DJibouti Dub) [Master].wav'),
+};
+
+const BLACK_VEIL_TRACK = {
+  title: 'In The End',
+  artist: 'Black Veil Brides',
+  url: audioUrl('Black Veil Brides - In The End.mp3'),
+};
+
+const CALLEN_TRACK = {
+  title: 'Break of Dawn (Oscilloscope Music)',
+  artist: 'C. Allen',
+  url: audioUrl('C. Allen Break of Dawn (Oscilloscope Music).mp3'),
+};
+
+const DAFT_PUNK_TRACK = {
+  title: 'Around the World (WESTEND EDIT)',
+  artist: 'Daft Punk',
+  url: audioUrl('DAFT PUNK - AROUND THE WORLD (WESTEND EDIT).wav'),
+};
+
+const JMJ_TRACK = {
+  title: 'Fourth Rendez-Vous',
+  artist: 'Jean-Michel Jarre',
+  url: audioUrl('Jean-Michel Jarre - Fourth Rendez-Vous.mp3'),
+};
+
+const MODJO_TRACK = {
+  title: 'Lady (Hear Me Tonight) (Radio Edit) (HQ)',
+  artist: 'Modjo',
+  url: audioUrl('Modjo - Lady (Hear Me Tonight) (Radio Edit) (HQ).mp3'),
+};
+
+// ============================================================================
+// PROJETS (MODULES, COMPÉTENCES & MÉDIAS)
+// ============================================================================
 const RAW_PROJECTS = [
   {
     id: 'altas-echo',
@@ -25,11 +98,38 @@ const RAW_PROJECTS = [
       ...KERNEL_TRACK,
       playlist: [KERNEL_TRACK, FOLIE_REMIX_TRACK],
     },
+    skills: [
+      'REAPER',
+      'Sound Design',
+      'Drum & Bass',
+      'Mixage & Mastering',
+      'Synthèse & Basses',
+      'Direction Artistique',
+    ],
     blocks: [
       {
-        type: 'text',
+        type: 'module',
+        title: 'Identité & Direction Sonore',
         content:
-          'Projet de production électronique et Drum & Bass (neurofunk, jump-up, liquid et fusions hybrides) composé, mixé et masterisé sous REAPER avec un focus sur le sound design, la basse et l’énergie.',
+          'Projet personnel centré sur la Drum & Bass et les hybrides électroniques : travail poussé sur les textures de basses, la dynamique rythmique et l’identité visuelle associée aux sorties.',
+      },
+      {
+        type: 'module',
+        title: 'Workflow de Production',
+        content:
+          'Composition, arrangement, sound design, mixage et mastering réalisés sous REAPER avec une attention particulière portée à la clarté du sub, au punch des percussions et à la cohérence globale.',
+      },
+      {
+        type: 'skills',
+        title: 'Compétences mobilisées',
+        items: [
+          'REAPER',
+          'Sound Design',
+          'Drum & Bass',
+          'Mixage & Mastering',
+          'Synthèse & Basses',
+          'Direction Artistique',
+        ],
       },
       {
         type: 'image',
@@ -44,17 +144,95 @@ const RAW_PROJECTS = [
     ],
   },
   {
+    id: 'mini-arcade',
+    title: 'Mini Arcade',
+    description:
+      'Mini borne d’arcade connectée équipée d’un ESP32 permettant de jouer avec le système comme manette et embarquant une bande-son dédiée par jeu.',
+    coverUrl: '/images/MiniArcadeCover.png',
+    audio: {
+      ...ARCADE_PLAYLIST[0],
+      playlist: ARCADE_PLAYLIST,
+    },
+    skills: [
+      'ESP32',
+      'Systèmes Embarqués',
+      'Prototypage Hardware',
+      'Manette Connectée',
+      'Intégration Audio',
+    ],
+    blocks: [
+      {
+        type: 'module',
+        title: 'Concept & Usage Manette',
+        content:
+          'Mini arcade connectée articulée autour d’un microcontrôleur ESP32, conçue pour s’interfacer et servir de manette connectée afin de jouer directement sur le système cible.',
+      },
+      {
+        type: 'module',
+        title: 'Architecture & Univers Audio',
+        content:
+          'Intégration matérielle et logicielle autour de l’ESP32 avec une playlist dédiée couvrant le menu ainsi que les différents jeux (Space Invader, Snake, Squash, Tetris).',
+      },
+      {
+        type: 'skills',
+        title: 'Compétences mobilisées',
+        items: [
+          'ESP32',
+          'Systèmes Embarqués',
+          'Prototypage Hardware',
+          'Manette Connectée',
+          'Intégration Audio',
+        ],
+      },
+      {
+        type: 'image',
+        url: '/images/MiniArcadeCover.png',
+        caption: 'Visuel du projet Mini Arcade.',
+      },
+    ],
+  },
+  {
     id: 'swp',
     title: 'Screen Wall Project (SWP)',
     description:
       'Installation visuelle multi-écrans en réseau combinant moniteurs vintage, flux NDI sur Ethernet, visuels 3D réalisés sous Blender et pilotage live avec Resolume.',
     coverUrl: '/images/swpcover.png',
-    audio: { ...KERNEL_TRACK },
+    audio: {
+      ...DAFT_PUNK_TRACK,
+      playlist: [DAFT_PUNK_TRACK],
+    },
+    skills: [
+      'NDI',
+      'Réseau Ethernet',
+      'Blender 3D',
+      'Resolume',
+      'Scénographie / VJing',
+      'Linux',
+    ],
     blocks: [
       {
-        type: 'text',
+        type: 'module',
+        title: 'Architecture Multi-Écrans',
         content:
-          'Installation visuelle multi-écrans en réseau combinant moniteurs vintage, flux NDI sur Ethernet, visuels 3D réalisés sous Blender et pilotage live avec Resolume.',
+          'Système d’affichage modulaire en réseau orchestrant plusieurs écrans — dont des moniteurs vintage — pour créer un mur d’images vivant dédié au live et à la performance.',
+      },
+      {
+        type: 'module',
+        title: 'Pipeline Visuel & Temps Réel',
+        content:
+          'Création de contenus 3D sous Blender, diffusion des flux vidéo NDI sur réseau Ethernet dédié et déclenchement / composition en direct via Resolume.',
+      },
+      {
+        type: 'skills',
+        title: 'Compétences mobilisées',
+        items: [
+          'NDI',
+          'Réseau Ethernet',
+          'Blender 3D',
+          'Resolume',
+          'Scénographie / VJing',
+          'Linux',
+        ],
       },
       {
         type: 'image',
@@ -74,12 +252,38 @@ const RAW_PROJECTS = [
     description:
       'Outil de suivi pratique pensé pour le quotidien étudiant et le suivi des repas / budgets CROUS.',
     coverUrl: '/images/croustrackercover.png',
-    audio: { ...KERNEL_TRACK },
+    audio: {
+      ...MODJO_TRACK,
+      playlist: [MODJO_TRACK],
+    },
+    skills: [
+      'Conception Produit',
+      'Développement Applicatif',
+      'Suivi Budgétaire',
+      'UX / Ergonomie',
+    ],
     blocks: [
       {
-        type: 'text',
+        type: 'module',
+        title: 'Problématique Étudiante',
         content:
-          'Outil de suivi pratique pensé pour le quotidien étudiant et le suivi des repas / budgets CROUS.',
+          'Application pensée pour simplifier le suivi quotidien des repas et du budget CROUS de manière claire, rapide et accessible.',
+      },
+      {
+        type: 'module',
+        title: 'Organisation & Fonctionnalités',
+        content:
+          'Structuration des données de consommation et d’utilisation afin d’offrir une visibilité immédiate sur les dépenses et le rythme au fil du mois.',
+      },
+      {
+        type: 'skills',
+        title: 'Compétences mobilisées',
+        items: [
+          'Conception Produit',
+          'Développement Applicatif',
+          'Suivi Budgétaire',
+          'UX / Ergonomie',
+        ],
       },
       {
         type: 'image',
@@ -99,12 +303,38 @@ const RAW_PROJECTS = [
     description:
       'Outil de vectorisation d’images pour passer d’un visuel matriciel à des formes exploitables.',
     coverUrl: '/images/imagevectorisatorcover.png',
-    audio: { ...KERNEL_TRACK },
+    audio: {
+      ...BLACK_VEIL_TRACK,
+      playlist: [BLACK_VEIL_TRACK],
+    },
+    skills: [
+      'Traitement d’Image',
+      'Algorithmique',
+      'Géométrie & Tracés',
+      'Développement Logiciel',
+    ],
     blocks: [
       {
-        type: 'text',
+        type: 'module',
+        title: 'Du Matriciel au Vectoriel',
         content:
-          'Outil de vectorisation d’images pour passer d’un visuel matriciel à des formes exploitables.',
+          'Transformation d’images matricielles en tracés et formes vectorielles propres, réutilisables sans perte de netteté quel que soit le facteur d’échelle.',
+      },
+      {
+        type: 'module',
+        title: 'Pipeline de Conversion',
+        content:
+          'Analyse des contrastes, contours et régions d’une image source pour générer une représentation géométrique exploitable dans des workflows graphiques ou techniques.',
+      },
+      {
+        type: 'skills',
+        title: 'Compétences mobilisées',
+        items: [
+          'Traitement d’Image',
+          'Algorithmique',
+          'Géométrie & Tracés',
+          'Développement Logiciel',
+        ],
       },
       {
         type: 'image',
@@ -124,12 +354,38 @@ const RAW_PROJECTS = [
     description:
       'Projet créatif / applicatif autour du végétal et du vivant.',
     coverUrl: '/images/leafcover.png',
-    audio: { ...KERNEL_TRACK },
+    audio: {
+      ...AMERIE_TRACK,
+      playlist: [AMERIE_TRACK],
+    },
+    skills: [
+      'Design Créatif',
+      'Développement Web / Applicatif',
+      'Approche Organique',
+      'Intégration Visuelle',
+    ],
     blocks: [
       {
-        type: 'text',
+        type: 'module',
+        title: 'Inspiration Végétale',
         content:
-          'Projet créatif / applicatif autour du végétal et du vivant.',
+          'Projet explorant le rapport au végétal et au vivant à travers une approche à la fois créative et applicative.',
+      },
+      {
+        type: 'module',
+        title: 'Mise en Forme & Expérience',
+        content:
+          'Travail sur l’esthétique, la lisibilité et l’interaction afin de traduire l’univers du projet dans une interface cohérente.',
+      },
+      {
+        type: 'skills',
+        title: 'Compétences mobilisées',
+        items: [
+          'Design Créatif',
+          'Développement Web / Applicatif',
+          'Approche Organique',
+          'Intégration Visuelle',
+        ],
       },
       {
         type: 'image',
@@ -149,12 +405,38 @@ const RAW_PROJECTS = [
     description:
       'Projet d’ingénierie dédié au calcul et à l’analyse de structures.',
     coverUrl: '/images/struccalcprojet.png',
-    audio: { ...KERNEL_TRACK },
+    audio: {
+      ...CALLEN_TRACK,
+      playlist: [CALLEN_TRACK],
+    },
+    skills: [
+      'Calcul de Structures',
+      'Modélisation Mathématique',
+      'Ingénierie',
+      'Développement Technique',
+    ],
     blocks: [
       {
-        type: 'text',
+        type: 'module',
+        title: 'Analyse & Calcul Structurel',
         content:
-          'Projet d’ingénierie dédié au calcul et à l’analyse de structures.',
+          'Outil d’ingénierie conçu pour modéliser, calculer et évaluer le comportement de structures soumises à des sollicitations.',
+      },
+      {
+        type: 'module',
+        title: 'Rigueur & Restitution des Résultats',
+        content:
+          'Structuration des paramètres d’entrée, exécution des calculs et mise en forme claire des résultats pour faciliter l’interprétation technique.',
+      },
+      {
+        type: 'skills',
+        title: 'Compétences mobilisées',
+        items: [
+          'Calcul de Structures',
+          'Modélisation Mathématique',
+          'Ingénierie',
+          'Développement Technique',
+        ],
       },
       {
         type: 'image',
@@ -174,12 +456,38 @@ const RAW_PROJECTS = [
     description:
       'Optimisation de tournées et d’itinéraires sous contraintes.',
     coverUrl: '/images/vehiculeroutingproblemecover.png',
-    audio: { ...KERNEL_TRACK },
+    audio: {
+      ...JMJ_TRACK,
+      playlist: [JMJ_TRACK],
+    },
+    skills: [
+      'Optimisation Combinatoire',
+      'Algorithmique',
+      'Gestion de Contraintes',
+      'Visualisation de Données',
+    ],
     blocks: [
       {
-        type: 'text',
+        type: 'module',
+        title: 'Optimisation Sous Contraintes',
         content:
-          'Optimisation de tournées et d’itinéraires sous contraintes.',
+          'Résolution du problème de tournées de véhicules (VRP) en cherchant à organiser des trajets efficaces tout en respectant les contraintes définies.',
+      },
+      {
+        type: 'module',
+        title: 'Modélisation & Visualisation',
+        content:
+          'Évaluation des itinéraires, comparaison de solutions et visualisation des tournées pour rendre les résultats lisibles et exploitables.',
+      },
+      {
+        type: 'skills',
+        title: 'Compétences mobilisées',
+        items: [
+          'Optimisation Combinatoire',
+          'Algorithmique',
+          'Gestion de Contraintes',
+          'Visualisation de Données',
+        ],
       },
       {
         type: 'image',
@@ -282,8 +590,8 @@ export const SPEAKERS_PULSE_DELAY = 0.25;
 
 export const SCROLL_SENSITIVITY = 0.0022;
 export const SCROLL_STEP = 1.65;
-export const SCROLL_MAX_X = 3.8;
-export const SCROLL_MIN_X = -3.8;
+export const SCROLL_MAX_X = 4.4;
+export const SCROLL_MIN_X = -4.4;
 
 export const ANIMATION_COMPLETE_TIME = 1.65;
 export const PLAYER_LOAD_DELAY = 1.8;
