@@ -6,7 +6,7 @@ import {
   BOOMBOX_SCALE,
   BOOMBOX_CD_SCALE,
   CAM_POS,
-  CAM_TARGET, 
+  CAM_TARGET,
 } from '../data/projects.js';
 
 export function createPortfolioScene() {
@@ -32,6 +32,7 @@ export function createPortfolioScene() {
   const clickableMeshes = [];
 
   const state = {
+    scene,
     boombox: null,
     boomboxCd: null,
     speakers: null,
