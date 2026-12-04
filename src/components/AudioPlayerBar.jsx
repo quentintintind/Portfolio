@@ -1,4 +1,5 @@
 import React from 'react';
+import { AUDIO_PLAYER_POS } from '../data/projects.js';
 
 function formatTime(sec) {
   if (!Number.isFinite(sec) || sec < 0) return '00:00';
@@ -8,6 +9,7 @@ function formatTime(sec) {
 }
 
 export function AudioPlayerBar({
+  isReady = true,
   currentTrack,
   playlist,
   currentIndex,
@@ -23,17 +25,25 @@ export function AudioPlayerBar({
   onNext,
   onPrev,
 }) {
-  if (!currentTrack && !hasError) return null;
+  if (!isReady || (!currentTrack && !hasError)) return null;
+
+  const stopEvent = (e) => {
+    e.stopPropagation();
+  };
 
   return (
     <div
+      data-ui-interactive="true"
+      onClick={stopEvent}
+      onMouseDown={stopEvent}
+      onPointerDown={stopEvent}
       style={{
         position: 'fixed',
-        left: '24px',
-        bottom: '24px',
-        width: 'min(420px, calc(100vw - 48px))',
+        right: AUDIO_PLAYER_POS.right,
+        bottom: AUDIO_PLAYER_POS.bottom,
+        width: AUDIO_PLAYER_POS.width,
         padding: '16px 18px',
-        background: 'rgba(10, 15, 24, 0.85)',
+        background: 'rgba(10, 15, 24, 0.88)',
         border: '1px solid rgba(0, 240, 255, 0.32)',
         borderRadius: '14px',
         color: '#f3f6fa',
@@ -44,8 +54,14 @@ export function AudioPlayerBar({
         gap: '10px',
       }}
     >
-      {/* Titre + Artiste */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px' }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'baseline',
+          gap: '12px',
+        }}
+      >
         <div style={{ minWidth: 0 }}>
           <div
             style={{
@@ -63,7 +79,14 @@ export function AudioPlayerBar({
           </div>
         </div>
 
-        <span style={{ fontSize: '0.78rem', opacity: 0.75, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
+        <span
+          style={{
+            fontSize: '0.78rem',
+            opacity: 0.75,
+            fontVariantNumeric: 'tabular-nums',
+            flexShrink: 0,
+          }}
+        >
           {formatTime(currentTime)} / {formatTime(duration)}
         </span>
       </div>
@@ -74,7 +97,6 @@ export function AudioPlayerBar({
         </div>
       ) : (
         <>
-          {/* Barre de progression / timecode */}
           <input
             type="range"
             min={0}
@@ -82,12 +104,20 @@ export function AudioPlayerBar({
             step={0.1}
             value={Math.min(currentTime, duration || 0)}
             onChange={(e) => onSeek(Number(e.target.value))}
+            onPointerDown={stopEvent}
+            onMouseDown={stopEvent}
             aria-label="Position dans le morceau"
             style={{ width: '100%', accentColor: '#00f0ff', cursor: 'pointer' }}
           />
 
-          {/* Contrôles lecture + volume */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+            }}
+          >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               {playlist.length > 1 && (
                 <button
@@ -126,7 +156,15 @@ export function AudioPlayerBar({
               )}
             </div>
 
-            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', opacity: 0.85 }}>
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontSize: '0.78rem',
+                opacity: 0.85,
+              }}
+            >
               <span>Vol</span>
               <input
                 type="range"
@@ -135,6 +173,8 @@ export function AudioPlayerBar({
                 step={0.01}
                 value={volume}
                 onChange={(e) => onVolumeChange(Number(e.target.value))}
+                onPointerDown={stopEvent}
+                onMouseDown={stopEvent}
                 aria-label="Volume"
                 style={{ width: '78px', accentColor: '#00f0ff', cursor: 'pointer' }}
               />
@@ -143,7 +183,6 @@ export function AudioPlayerBar({
         </>
       )}
 
-      {/* Liste de playlist si plusieurs morceaux sont définis sur le projet */}
       {playlist.length > 1 && (
         <div
           style={{
@@ -178,7 +217,13 @@ export function AudioPlayerBar({
                   color: active ? '#00f0ff' : '#f3f6fa',
                 }}
               >
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span
+                  style={{
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
                   {idx + 1}. {track.title}
                 </span>
                 <span style={{ opacity: 0.7, marginLeft: '8px', flexShrink: 0 }}>

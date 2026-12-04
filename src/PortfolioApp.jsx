@@ -4,6 +4,7 @@ import { useAudioPlaylist } from './hooks/useAudioPlaylist.js';
 import { HoverTooltip } from './components/HoverTooltip.jsx';
 import { ProjectPanel } from './components/ProjectPanel.jsx';
 import { AudioPlayerBar } from './components/AudioPlayerBar.jsx';
+import { HeroHeader } from './components/HeroHeader.jsx';
 
 import {
   SCROLL_MIN_X,
@@ -30,11 +31,20 @@ export function PortfolioApp() {
     canScrollRight: false,
   });
 
+  const [sequenceFlags, setSequenceFlags] = useState({
+    isPanelReady: false,
+    isPlayerReady: false,
+  });
+
   const audio = useAudioPlaylist(selectedProject);
 
-  // Synchronise la ref avec l'état React pour que Three.js y accède en direct
+  // Synchronise la ref avec l'état React et réinitialise la séquence à chaque sélection/fermeture
   useEffect(() => {
     selectedIdRef.current = selectedProject ? selectedProject.id : null;
+    setSequenceFlags({
+      isPanelReady: false,
+      isPlayerReady: false,
+    });
   }, [selectedProject]);
 
   usePortfolioCanvas({
@@ -44,6 +54,7 @@ export function PortfolioApp() {
     onTooltipChange: setTooltip,
     scrollStateRef: sceneStateRef,
     onScrollStateChange: setScrollFlags,
+    onSequenceStateChange: setSequenceFlags,
   });
 
   useEffect(() => {
@@ -148,8 +159,12 @@ export function PortfolioApp() {
       {/* Tooltip au survol */}
       <HoverTooltip visible={tooltip.visible} x={tooltip.x} y={tooltip.y} />
 
+      {/* Titre du portfolio */}
+      <HeroHeader visible={!selectedProject} />
+
       {/* Lecteur audio & playlist lié au projet sélectionné */}
       <AudioPlayerBar
+        isReady={sequenceFlags.isPlayerReady}
         currentTrack={audio.currentTrack}
         playlist={audio.playlist}
         currentIndex={audio.currentIndex}
@@ -166,9 +181,10 @@ export function PortfolioApp() {
         onPrev={audio.prevTrack}
       />
 
-      {/* Panneau projet à droite au clic */}
+      {/* Panneau projet au clic */}
       <ProjectPanel
         project={selectedProject}
+        isReady={sequenceFlags.isPanelReady}
         onClose={() => setSelectedProject(null)}
       />
     </div>

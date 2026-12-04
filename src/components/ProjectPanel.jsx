@@ -1,189 +1,237 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { PROJECT_PANEL_POS } from '../data/projects.js';
 
-function MediaBlock({ block, title }) {
-  const [hasError, setHasError] = useState(!block.url);
+function MediaBlock({ block }) {
+  const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    setHasError(!block.url);
-  }, [block.url, block.type]);
-
-  const fallbackStyle = {
-    padding: '14px',
-    borderRadius: '10px',
-    background: 'rgba(255, 255, 255, 0.04)',
-    border: '1px dashed rgba(255, 255, 255, 0.2)',
-    color: 'rgba(243, 246, 250, 0.65)',
-    fontSize: '0.85rem',
-    textAlign: 'center',
-  };
-
-  if (hasError) {
+  if (failed || !block?.url) {
     return (
-      <div style={{ margin: '14px 0' }}>
-        <div style={fallbackStyle}>Média non trouvé</div>
-        {block.caption && (
-          <p style={{ fontSize: '0.78rem', opacity: 0.6, marginTop: '6px' }}>
-            {block.caption}
-          </p>
-        )}
+      <div
+        style={{
+          padding: '14px',
+          borderRadius: '8px',
+          background: 'rgba(255, 255, 255, 0.04)',
+          border: '1px solid rgba(255, 255, 255, 0.12)',
+          fontSize: '0.85rem',
+          color: '#cbd5e1',
+        }}
+      >
+        Média non trouvé
       </div>
     );
   }
 
-  return (
-    <figure style={{ margin: '14px 0' }}>
-      {block.type === 'video' ? (
-        <video
-          src={block.url}
-          controls
-          playsInline
-          preload="metadata"
-          onError={() => setHasError(true)}
-          style={{
-            width: '100%',
-            borderRadius: '10px',
-            display: 'block',
-            background: '#000',
-          }}
-        />
-      ) : (
+  if (block.type === 'image') {
+    return (
+      <figure style={{ margin: 0 }}>
         <img
           src={block.url}
-          alt={block.caption || title}
-          onError={() => setHasError(true)}
+          alt={block.caption || block.alt || ''}
+          onError={() => setFailed(true)}
           style={{
             width: '100%',
-            borderRadius: '10px',
+            borderRadius: '8px',
             display: 'block',
             objectFit: 'cover',
           }}
         />
-      )}
-      {block.caption && (
-        <figcaption
+        {block.caption && (
+          <figcaption style={{ marginTop: '6px', fontSize: '0.78rem', opacity: 0.72 }}>
+            {block.caption}
+          </figcaption>
+        )}
+      </figure>
+    );
+  }
+
+  if (block.type === 'video') {
+    return (
+      <figure style={{ margin: 0 }}>
+        <video
+          src={block.url}
+          controls
+          onError={() => setFailed(true)}
           style={{
-            fontSize: '0.8rem',
-            opacity: 0.68,
-            marginTop: '6px',
-            fontStyle: 'italic',
+            width: '100%',
+            borderRadius: '8px',
+            display: 'block',
+            background: '#000',
           }}
-        >
-          {block.caption}
-        </figcaption>
-      )}
-    </figure>
-  );
+        />
+        {block.caption && (
+          <figcaption style={{ marginTop: '6px', fontSize: '0.78rem', opacity: 0.72 }}>
+            {block.caption}
+          </figcaption>
+        )}
+      </figure>
+    );
+  }
+
+  return null;
 }
 
-export function ProjectPanel({ project, onClose }) {
+export function ProjectPanel({ project, isReady = false, onClose }) {
   if (!project) return null;
 
-  const hasBlocks = Array.isArray(project.blocks) && project.blocks.length > 0;
+  const isVisible = Boolean(isReady);
+
+  const blocks =
+    Array.isArray(project.blocks) && project.blocks.length > 0
+      ? project.blocks
+      : [{ type: 'text', content: project.description || '' }];
 
   return (
     <aside
+      data-ui-interactive="true"
+      aria-hidden={!isVisible}
+      onClick={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
       style={{
         position: 'fixed',
-        top: '24px',
-        right: '24px',
-        bottom: '24px',
-        width: 'min(380px, calc(100vw - 48px))',
-        padding: '24px',
-        background: 'rgba(10, 15, 24, 0.82)',
-        border: '1px solid rgba(0, 240, 255, 0.28)',
-        borderRadius: '16px',
-        color: '#f3f6fa',
-        backdropFilter: 'blur(12px)',
-        zIndex: 30,
+        left: PROJECT_PANEL_POS.left,
+        top: PROJECT_PANEL_POS.top,
+        width: PROJECT_PANEL_POS.width,
+        maxHeight: PROJECT_PANEL_POS.maxHeight,
+        padding: '20px',
+        background: 'rgba(11, 15, 22, 0.9)',
+        border: '1px solid rgba(255, 255, 255, 0.14)',
+        borderRadius: '12px',
+        color: '#f4f6f8',
+        zIndex: 25,
         display: 'flex',
         flexDirection: 'column',
-        justifyContent: 'space-between',
-        gap: '16px',
+        gap: '14px',
+        backdropFilter: 'blur(12px)',
+        opacity: isVisible ? 1 : 0,
+        transform: isVisible ? 'translateY(0)' : 'translateY(8px)',
+        pointerEvents: isVisible ? 'auto' : 'none',
+        transition: 'opacity 3.5s ease, transform 0.55s ease',
       }}
     >
+      {/* En-tête : croix en haut à droite bien dégagée du titre, description placée sous le titre */}
       <div
         style={{
-          overflowY: 'auto',
-          paddingRight: '4px',
-          flex: 1,
+          position: 'relative',
+          paddingRight: '40px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '8px',
         }}
       >
-        <div
+        <h2
           style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: '12px',
-            marginBottom: '16px',
+            margin: 0,
+            fontSize: '1.2rem',
+            lineHeight: 1.25,
+            fontWeight: 600,
           }}
         >
-          <span
-            style={{
-              fontSize: '11px',
-              letterSpacing: '0.1em',
-              textTransform: 'uppercase',
-              color: '#00f0ff',
-            }}
-          >
-            Projet sélectionné
-          </span>
-          <button
-            type="button"
-            onClick={onClose}
-            style={{
-              background: 'rgba(255, 255, 255, 0.08)',
-              color: '#fff',
-              border: '1px solid rgba(255, 255, 255, 0.18)',
-              borderRadius: '8px',
-              padding: '4px 10px',
-              cursor: 'pointer',
-              fontSize: '12px',
-            }}
-          >
-            Fermer
-          </button>
-        </div>
-
-        <h2 style={{ fontSize: '1.6rem', marginBottom: '12px' }}>
           {project.title}
         </h2>
 
-        {hasBlocks ? (
-          project.blocks.map((block, index) => {
-            if (block.type === 'text') {
-              return (
-                <p
-                  key={index}
-                  style={{
-                    lineHeight: 1.6,
-                    opacity: 0.88,
-                    fontSize: '0.95rem',
-                    marginBottom: '12px',
-                  }}
-                >
-                  {block.content}
-                </p>
-              );
-            }
-
-            if (block.type === 'image' || block.type === 'video') {
-              return (
-                <MediaBlock key={index} block={block} title={project.title} />
-              );
-            }
-
-            return null;
-          })
-        ) : (
-          <p style={{ lineHeight: 1.6, opacity: 0.88, fontSize: '0.95rem' }}>
+        {project.description && (
+          <p
+            style={{
+              margin: 0,
+              fontSize: '0.88rem',
+              lineHeight: 1.45,
+              color: '#cbd5e1',
+            }}
+          >
             {project.description}
           </p>
         )}
+
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Fermer la description du projet"
+          title="Fermer"
+          style={{
+            position: 'absolute',
+            top: 0,
+            right: 0,
+            width: '30px',
+            height: '30px',
+            borderRadius: '8px',
+            border: '1px solid rgba(255, 255, 255, 0.18)',
+            background: 'rgba(255, 255, 255, 0.06)',
+            color: '#f4f6f8',
+            fontSize: '18px',
+            lineHeight: 1,
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          ×
+        </button>
       </div>
 
-      <p style={{ fontSize: '12px', opacity: 0.55, margin: 0 }}>
-        Clique sur une autre pochette ou dans le vide pour revenir.
-      </p>
+      {/* Blocs détaillés */}
+      <div
+        style={{
+          flex: 1,
+          overflowY: 'auto',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '12px',
+          paddingRight: '4px',
+        }}
+      >
+        {blocks.map((block, index) => {
+          if (block.type === 'text') {
+            return (
+              <p
+                key={index}
+                style={{
+                  margin: 0,
+                  fontSize: '0.9rem',
+                  lineHeight: 1.5,
+                  color: '#e2e8f0',
+                  whiteSpace: 'pre-line',
+                }}
+              >
+                {block.content}
+              </p>
+            );
+          }
+          return (
+            <MediaBlock
+              key={`${project.id}-${block.type}-${index}`}
+              block={block}
+            />
+          );
+        })}
+      </div>
+
+      {/* Bouton pour revenir choisir un autre projet */}
+      <div
+        style={{
+          paddingTop: '10px',
+          borderTop: '1px solid rgba(255, 255, 255, 0.1)',
+          display: 'flex',
+          justifyContent: 'flex-end',
+        }}
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          style={{
+            padding: '7px 12px',
+            borderRadius: '8px',
+            border: '1px solid rgba(255, 255, 255, 0.2)',
+            background: 'rgba(255, 255, 255, 0.08)',
+            color: '#f4f6f8',
+            fontSize: '0.82rem',
+            cursor: 'pointer',
+          }}
+        >
+          Sélectionner un autre projet
+        </button>
+      </div>
     </aside>
   );
 }

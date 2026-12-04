@@ -8,6 +8,9 @@ import {
   FACE_OFFSET_ANGLE,
   CASE_OPEN_AXIS,
   CASE_OPEN_ANGLE,
+  CASE_CLOSE_AFTER_EJECT_TIME,
+  ANIMATION_COMPLETE_TIME,
+  PLAYER_LOAD_DELAY,
   CD_STEP_RIGHT_X,
   CD_STEP_BACK_Z,
   CD_EJECT_SMOOTH,
@@ -15,17 +18,30 @@ import {
   CD_ARRIVE_THRESHOLD,
   BOOMBOX_CD_INSERT_OFFSET,
   BOOMBOX_CD_FLAT_ROTATION,
-  BOOMBOX_CD_SPIN_SPEED,
+  CD_AXIS_OFFSET,
   SPEAKERS_PULSE_DELAY,
   SCROLL_MIN_X,
   SCROLL_MAX_X,
 } from '../data/projects.js';
+
+const AXES = ['x', 'y', 'z'];
 
 function normalizeAngle(angle) {
   let a = angle;
   while (a > Math.PI) a -= Math.PI * 2;
   while (a < -Math.PI) a += Math.PI * 2;
   return a;
+}
+
+function lerpEuler(obj, targetEuler, smooth) {
+  if (!obj) return;
+  for (const axis of AXES) {
+    obj.rotation[axis] = THREE.MathUtils.lerp(
+      obj.rotation[axis],
+      targetEuler[axis],
+      smooth
+    );
+  }
 }
 
 export function createSceneAnimator({
@@ -35,7 +51,9 @@ export function createSceneAnimator({
   items,
   state,
   selectedIdRef,
+  scrollStateRef,
   onScrollStateChange,
+  onSequenceStateChange,
 }) {
   const clock = new THREE.Clock();
   let animationFrameId;
@@ -44,10 +62,78 @@ export function createSceneAnimator({
   const dropWorldPos = new THREE.Vector3();
   const dropLocalPos = new THREE.Vector3();
   const boomboxCdTargetLocal = new THREE.Vector3();
+  const frontTargetRot = new THREE.Euler();
+  const cdTargetRot = new THREE.Euler();
+  const zeroRot = new THREE.Euler(0, 0, 0);
 
   let lastCanLeft = null;
   let lastCanRight = null;
+  let lastPanelReady = null;
+  let lastPlayerReady = null;
   const eps = 0.04;
+
+  const updateScroll = (activeState, smooth) => {
+    if (!activeState?.casesGroup) return;
+
+    activeState.scrollTargetX = THREE.MathUtils.clamp(
+      activeState.scrollTargetX,
+      SCROLL_MIN_X,
+      SCROLL_MAX_X
+    );
+    activeState.casesGroup.position.x = THREE.MathUtils.lerp(
+      activeState.casesGroup.position.x,
+      activeState.scrollTargetX,
+      smooth
+    );
+
+    if (typeof onScrollStateChange === 'function') {
+      const currentX = activeState.casesGroup.position.x;
+      const canScrollLeft = currentX < SCROLL_MAX_X - eps;
+      const canScrollRight = currentX > SCROLL_MIN_X + eps;
+
+      if (canScrollLeft !== lastCanLeft || canScrollRight !== lastCanRight) {
+        lastCanLeft = canScrollLeft;
+        lastCanRight = canScrollRight;
+        onScrollStateChange({ canScrollLeft, canScrollRight });
+      }
+    }
+  };
+
+  const updateBoombox = (activeState, hasAnySelected, smooth) => {
+    if (activeState?.boombox) {
+      const targetPos = hasAnySelected ? BOOMBOX_ACTIVE_POS : BOOMBOX_POS;
+      const targetScale = hasAnySelected ? BOOMBOX_ACTIVE_SCALE : BOOMBOX_SCALE;
+
+      activeState.boombox.position.lerp(targetPos, smooth);
+      activeState.boombox.scale.setScalar(
+        THREE.MathUtils.lerp(activeState.boombox.scale.x, targetScale, smooth)
+      );
+      activeState.boombox.updateWorldMatrix(true, true);
+    }
+
+    if (!hasAnySelected && activeState?.boomboxCd) {
+      activeState.boomboxCd.visible = false;
+      activeState.boomboxCd.position.set(0, 0, 0);
+      activeState.boomboxCd.rotation.set(0, 0, 0);
+    }
+  };
+
+  const updateSpeakers = (activeState, shouldPulseSpeakers, elapsed, smooth) => {
+    if (!activeState?.speakers || !activeState?.speakersBaseScale) return;
+
+    const pulseFactor = shouldPulseSpeakers
+      ? 1 + Math.sin(elapsed * 10) * 0.045
+      : 1;
+
+    for (const axis of AXES) {
+      const target = activeState.speakersBaseScale[axis] * pulseFactor;
+      activeState.speakers.scale[axis] = THREE.MathUtils.lerp(
+        activeState.speakers.scale[axis],
+        target,
+        smooth
+      );
+    }
+  };
 
   const animate = () => {
     animationFrameId = requestAnimationFrame(animate);
@@ -58,60 +144,20 @@ export function createSceneAnimator({
     const activeId = selectedIdRef.current;
     const hasAnySelected = activeId !== null;
 
+    const activeState = scrollStateRef?.current ?? state;
     let shouldPulseSpeakers = false;
+    let nextPanelReady = false;
+    let nextPlayerReady = false;
 
-    // 1. Scroll horizontal du groupe des jewel cases
-    if (state.casesGroup) {
-      state.scrollTargetX = THREE.MathUtils.clamp(
-        state.scrollTargetX,
-        SCROLL_MIN_X,
-        SCROLL_MAX_X
-      );
-      state.casesGroup.position.x = THREE.MathUtils.lerp(
-        state.casesGroup.position.x,
-        state.scrollTargetX,
-        smooth
-      );
+    cdTargetRot.set(
+      BOOMBOX_CD_FLAT_ROTATION.x + CD_AXIS_OFFSET.x,
+      BOOMBOX_CD_FLAT_ROTATION.y + CD_AXIS_OFFSET.y,
+      BOOMBOX_CD_FLAT_ROTATION.z + CD_AXIS_OFFSET.z
+    );
 
-      if (typeof onScrollStateChange === 'function') {
-        const currentX = state.casesGroup.position.x;
-        // Flèche gauche = il y a des items vers la gauche => on peut scroller vers la droite (+X)
-        const canScrollLeft = currentX < SCROLL_MAX_X - eps;
-        // Flèche droite = il y a des items vers la droite => on peut scroller vers la gauche (-X)
-        const canScrollRight = currentX > SCROLL_MIN_X + eps;
+    updateScroll(activeState, smooth);
+    updateBoombox(activeState, hasAnySelected, smooth);
 
-        if (canScrollLeft !== lastCanLeft || canScrollRight !== lastCanRight) {
-          lastCanLeft = canScrollLeft;
-          lastCanRight = canScrollRight;
-          onScrollStateChange({ canScrollLeft, canScrollRight });
-        }
-      }
-    }
-
-    // 2. Boombox
-    if (state.boombox) {
-      const targetBoomboxPos = hasAnySelected ? BOOMBOX_ACTIVE_POS : BOOMBOX_POS;
-      const targetBoomboxScale = hasAnySelected
-        ? BOOMBOX_ACTIVE_SCALE
-        : BOOMBOX_SCALE;
-
-      state.boombox.position.lerp(targetBoomboxPos, smooth);
-
-      const nextBoomboxScale = THREE.MathUtils.lerp(
-        state.boombox.scale.x,
-        targetBoomboxScale,
-        smooth
-      );
-      state.boombox.scale.setScalar(nextBoomboxScale);
-    }
-
-    if (!hasAnySelected && state.boomboxCd) {
-      state.boomboxCd.visible = false;
-      state.boomboxCd.position.set(0, 0, 0);
-      state.boomboxCd.rotation.set(0, 0, 0);
-    }
-
-    // 3. Jewel cases & CDs
     items.forEach((item) => {
       const isSelected = activeId === item.project.id;
       const hasOtherSelected = hasAnySelected && !isSelected;
@@ -121,6 +167,7 @@ export function createSceneAnimator({
       } else {
         item.selectElapsed = 0;
         item.cdArrivedAt = null;
+        item.cdHandedOff = false;
       }
 
       let targetPos = item.basePos;
@@ -128,8 +175,8 @@ export function createSceneAnimator({
 
       if (isSelected) {
         selectedLocalPos.copy(SELECTED_CASE_POS);
-        if (state.casesGroup) {
-          state.casesGroup.worldToLocal(selectedLocalPos);
+        if (activeState?.casesGroup) {
+          activeState.casesGroup.worldToLocal(selectedLocalPos);
         }
         targetPos = selectedLocalPos;
         targetScale = item.baseCaseScale * 1.25;
@@ -142,14 +189,9 @@ export function createSceneAnimator({
       }
 
       item.jewelCase.position.lerp(targetPos, smooth);
-
-      const nextScale = THREE.MathUtils.lerp(
-        item.jewelCase.scale.x,
-        targetScale,
-        smooth
+      item.jewelCase.scale.setScalar(
+        THREE.MathUtils.lerp(item.jewelCase.scale.x, targetScale, smooth)
       );
-      item.jewelCase.scale.setScalar(nextScale);
-
       item.jewelCase.rotation.x = THREE.MathUtils.lerp(
         item.jewelCase.rotation.x,
         0,
@@ -166,158 +208,126 @@ export function createSceneAnimator({
         const worldCasePos = new THREE.Vector3().setFromMatrixPosition(
           item.jewelCase.matrixWorld
         );
-        const dx = camera.position.x - worldCasePos.x;
-        const dz = camera.position.z - worldCasePos.z;
-        const targetYaw = Math.atan2(dx, dz) + FACE_OFFSET_ANGLE;
-        const currentYaw = item.jewelCase.rotation.y;
-        const deltaYaw = normalizeAngle(targetYaw - currentYaw);
-
-        item.jewelCase.rotation.y = currentYaw + deltaYaw * smooth;
+        const targetYaw =
+          Math.atan2(
+            camera.position.x - worldCasePos.x,
+            camera.position.z - worldCasePos.z
+          ) + FACE_OFFSET_ANGLE;
+        const deltaYaw = normalizeAngle(targetYaw - item.jewelCase.rotation.y);
+        item.jewelCase.rotation.y += deltaYaw * smooth;
       } else {
         item.jewelCase.rotation.y += 0.7 * delta;
       }
 
-      // Ouverture de Case_Front
+      item.jewelCase.updateWorldMatrix(true, true);
+
+      const t = item.selectElapsed;
+
       if (item.caseFront) {
-        const shouldOpenFront = isSelected && item.selectElapsed >= 0.2;
-        const baseRot = item.caseFrontBaseRot;
-
-        const targetX =
-          CASE_OPEN_AXIS === 'x' && shouldOpenFront
-            ? baseRot.x + CASE_OPEN_ANGLE
-            : baseRot.x;
-        const targetY =
-          CASE_OPEN_AXIS === 'y' && shouldOpenFront
-            ? baseRot.y + CASE_OPEN_ANGLE
-            : baseRot.y;
-        const targetZ =
-          CASE_OPEN_AXIS === 'z' && shouldOpenFront
-            ? baseRot.z + CASE_OPEN_ANGLE
-            : baseRot.z;
-
-        item.caseFront.rotation.x = THREE.MathUtils.lerp(
-          item.caseFront.rotation.x,
-          targetX,
-          smooth
+        const shouldOpenFront =
+          isSelected && t >= 0.2 && t < CASE_CLOSE_AFTER_EJECT_TIME;
+        frontTargetRot.set(
+          item.caseFrontBaseRot.x +
+            (CASE_OPEN_AXIS === 'x' && shouldOpenFront ? CASE_OPEN_ANGLE : 0),
+          item.caseFrontBaseRot.y +
+            (CASE_OPEN_AXIS === 'y' && shouldOpenFront ? CASE_OPEN_ANGLE : 0),
+          item.caseFrontBaseRot.z +
+            (CASE_OPEN_AXIS === 'z' && shouldOpenFront ? CASE_OPEN_ANGLE : 0)
         );
-        item.caseFront.rotation.y = THREE.MathUtils.lerp(
-          item.caseFront.rotation.y,
-          targetY,
-          smooth
-        );
-        item.caseFront.rotation.z = THREE.MathUtils.lerp(
-          item.caseFront.rotation.z,
-          targetZ,
-          smooth
-        );
+        lerpEuler(item.caseFront, frontTargetRot, smooth);
       }
 
-      // Relais du CD
       if (isSelected) {
-        const t = item.selectElapsed;
         const stepOut = t >= 0.45;
         const stepToDropPoint = t >= 0.85;
 
-        if (!item.cdHandedOff) {
-          item.cd.visible = true;
+        if (t >= ANIMATION_COMPLETE_TIME) {
+          nextPanelReady = true;
+        }
 
-          if (stepToDropPoint && state.boombox) {
+        if (!item.cdHandedOff) {
+          if (item.cd) item.cd.visible = true;
+
+          if (stepToDropPoint && activeState?.boombox && item.cd) {
+            // Point de relais exact en coordonnées monde puis converti dans le repère de jewelCase
             dropWorldPos
-              .copy(state.boombox.position)
-              .add(CD_BOOMBOX_DROP_OFFSET);
+              .copy(CD_BOOMBOX_DROP_OFFSET)
+              .applyMatrix4(activeState.boombox.matrixWorld);
             dropLocalPos.copy(dropWorldPos);
             item.jewelCase.worldToLocal(dropLocalPos);
-            item.cd.position.lerp(dropLocalPos, smooth);
 
-            if (item.cd.position.distanceTo(dropLocalPos) < CD_ARRIVE_THRESHOLD) {
+            item.cd.position.lerp(dropLocalPos, smooth);
+            lerpEuler(item.cd, cdTargetRot, smooth);
+
+            if (
+              item.cd.position.distanceTo(dropLocalPos) < CD_ARRIVE_THRESHOLD ||
+              t >= 1.45
+            ) {
               item.cdHandedOff = true;
               item.cd.visible = false;
+              item.cdArrivedAt = t;
 
-              if (state.boomboxCd) {
-                state.boomboxCd.visible = true;
-                state.boomboxCd.position.copy(CD_BOOMBOX_DROP_OFFSET);
-                state.boomboxCd.rotation.set(0, 0, 0);
+              if (activeState.boomboxCd) {
+                activeState.boomboxCd.visible = true;
+                activeState.boomboxCd.position.copy(CD_BOOMBOX_DROP_OFFSET);
+                activeState.boomboxCd.rotation.copy(cdTargetRot);
               }
             }
-          } else {
+          } else if (stepToDropPoint && t >= 1.45) {
+            item.cdHandedOff = true;
+            item.cdArrivedAt = t;
+          } else if (item.cd) {
             dropLocalPos.set(
               item.cdBasePos.x + (stepOut ? CD_STEP_RIGHT_X : 0),
               item.cdBasePos.y,
               item.cdBasePos.z + (stepOut ? CD_STEP_BACK_Z : 0)
             );
             item.cd.position.lerp(dropLocalPos, smooth);
+            if (stepOut) {
+              lerpEuler(item.cd, cdTargetRot, smooth);
+            } else {
+              lerpEuler(item.cd, zeroRot, smooth);
+            }
           }
-        } else if (state.boomboxCd) {
-          boomboxCdTargetLocal.copy(BOOMBOX_CD_INSERT_OFFSET);
-          state.boomboxCd.position.lerp(boomboxCdTargetLocal, smooth);
-
-          state.boomboxCd.rotation.x = THREE.MathUtils.lerp(
-            state.boomboxCd.rotation.x,
-            BOOMBOX_CD_FLAT_ROTATION.x,
-            smooth
-          );
-          state.boomboxCd.rotation.z = THREE.MathUtils.lerp(
-            state.boomboxCd.rotation.z,
-            BOOMBOX_CD_FLAT_ROTATION.z,
-            smooth
-          );
-          state.boomboxCd.rotation.y += BOOMBOX_CD_SPIN_SPEED * delta;
-
+        } else {
           if (item.cdArrivedAt === null) {
             item.cdArrivedAt = t;
           }
+
+          if (activeState?.boomboxCd) {
+            boomboxCdTargetLocal.copy(BOOMBOX_CD_INSERT_OFFSET);
+            activeState.boomboxCd.position.lerp(boomboxCdTargetLocal, smooth);
+            lerpEuler(activeState.boomboxCd, cdTargetRot, smooth);
+          }
+
           if (t - item.cdArrivedAt >= SPEAKERS_PULSE_DELAY) {
             shouldPulseSpeakers = true;
           }
+          if (t - item.cdArrivedAt >= PLAYER_LOAD_DELAY) {
+            nextPlayerReady = true;
+          }
         }
-      } else {
+      } else if (item.cd) {
         item.cdHandedOff = false;
         item.cd.visible = true;
         item.cd.position.lerp(item.cdBasePos, ejectSmooth);
-        item.cd.rotation.x = THREE.MathUtils.lerp(
-          item.cd.rotation.x,
-          0,
-          ejectSmooth
-        );
-        item.cd.rotation.y = THREE.MathUtils.lerp(
-          item.cd.rotation.y,
-          0,
-          ejectSmooth
-        );
-        item.cd.rotation.z = THREE.MathUtils.lerp(
-          item.cd.rotation.z,
-          0,
-          ejectSmooth
-        );
+        lerpEuler(item.cd, zeroRot, ejectSmooth);
       }
     });
 
-    // 4. Speakers
-    if (state.speakers && state.speakersBaseScale) {
-      const pulseFactor = shouldPulseSpeakers
-        ? 1 + Math.sin(elapsed * 10) * 0.045
-        : 1;
-      const targetSx = state.speakersBaseScale.x * pulseFactor;
-      const targetSy = state.speakersBaseScale.y * pulseFactor;
-      const targetSz = state.speakersBaseScale.z * pulseFactor;
-
-      state.speakers.scale.x = THREE.MathUtils.lerp(
-        state.speakers.scale.x,
-        targetSx,
-        smooth
-      );
-      state.speakers.scale.y = THREE.MathUtils.lerp(
-        state.speakers.scale.y,
-        targetSy,
-        smooth
-      );
-      state.speakers.scale.z = THREE.MathUtils.lerp(
-        state.speakers.scale.z,
-        targetSz,
-        smooth
-      );
+    if (
+      typeof onSequenceStateChange === 'function' &&
+      (nextPanelReady !== lastPanelReady || nextPlayerReady !== lastPlayerReady)
+    ) {
+      lastPanelReady = nextPanelReady;
+      lastPlayerReady = nextPlayerReady;
+      onSequenceStateChange({
+        isPanelReady: nextPanelReady,
+        isPlayerReady: nextPlayerReady,
+      });
     }
 
+    updateSpeakers(activeState, shouldPulseSpeakers, elapsed, smooth);
     renderer.render(scene, camera);
   };
 

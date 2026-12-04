@@ -10,6 +10,9 @@ export function usePortfolioCanvas({
   selectedIdRef,
   onSelectProject,
   onTooltipChange,
+  scrollStateRef,
+  onScrollStateChange,
+  onSequenceStateChange,
 }) {
   useEffect(() => {
     const container = containerRef.current;
@@ -23,22 +26,31 @@ export function usePortfolioCanvas({
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
 
+    if (scrollStateRef) {
+      scrollStateRef.current = state;
+    }
+
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
 
-    // Caméra verrouillée (tu peux passer controls.enabled = true si tu veux explorer)
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.copy(CAM_TARGET);
     controls.enabled = false;
     controls.update();
 
-    // Raycaster survol + clic fiable (pointerdown / pointerup)
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let downPos = { x: 0, y: 0 };
+
+    const isInteractiveUiEvent = (event) => {
+      if (!event?.target || typeof event.target.closest !== 'function') {
+        return false;
+      }
+      return Boolean(event.target.closest('[data-ui-interactive="true"]'));
+    };
 
     const updatePointer = (event) => {
       const rect = renderer.domElement.getBoundingClientRect();
@@ -47,6 +59,18 @@ export function usePortfolioCanvas({
     };
 
     const handlePointerMove = (event) => {
+      if (isInteractiveUiEvent(event)) {
+        if (state.hoveredItem) {
+          state.hoveredItem.hovered = false;
+          state.hoveredItem = null;
+        }
+        document.body.style.cursor = 'default';
+        onTooltipChange((prev) =>
+          prev.visible ? { ...prev, visible: false } : prev
+        );
+        return;
+      }
+
       updatePointer(event);
       raycaster.setFromCamera(pointer, camera);
 
@@ -80,11 +104,13 @@ export function usePortfolioCanvas({
     };
 
     const handlePointerUp = (event) => {
+      if (isInteractiveUiEvent(event)) return;
+
       const dist = Math.hypot(
         event.clientX - downPos.x,
         event.clientY - downPos.y
       );
-      if (dist > 6) return; // ignore si c'était un glissement
+      if (dist > 6) return;
 
       updatePointer(event);
       raycaster.setFromCamera(pointer, camera);
@@ -96,7 +122,6 @@ export function usePortfolioCanvas({
           onSelectProject(hitItem.project);
         }
       } else if (selectedIdRef.current !== null) {
-        // Clic dans le vide : referme la fiche projet
         onSelectProject(null);
       }
     };
@@ -112,6 +137,9 @@ export function usePortfolioCanvas({
       items,
       state,
       selectedIdRef,
+      scrollStateRef,
+      onScrollStateChange,
+      onSequenceStateChange,
     });
 
     const handleResize = () => {
@@ -126,6 +154,9 @@ export function usePortfolioCanvas({
 
     return () => {
       stopAnimation();
+      if (scrollStateRef) {
+        scrollStateRef.current = null;
+      }
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerdown', handlePointerDown);
@@ -137,5 +168,13 @@ export function usePortfolioCanvas({
         container.removeChild(renderer.domElement);
       }
     };
-  }, [containerRef, selectedIdRef, onSelectProject, onTooltipChange]);
+  }, [
+    containerRef,
+    selectedIdRef,
+    onSelectProject,
+    onTooltipChange,
+    scrollStateRef,
+    onScrollStateChange,
+    onSequenceStateChange,
+  ]);
 }

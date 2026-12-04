@@ -203,50 +203,93 @@ export const PROJECTS = RAW_PROJECTS.map((project, index) => ({
 }));
 
 // ============================================================================
-// POSITIONNEMENT DE LA BOOMBOX (repos + état actif quand un projet est cliqué)
+// CAMÉRA & BOOMBOX (REPOS + ÉTAT ACTIF)
 // ============================================================================
+export const CAM_POS = new THREE.Vector3(0, 0.7, 4.5);
+export const CAM_TARGET = new THREE.Vector3(-0.15, -0.05, 0);
+
 export const BOOMBOX_POS = new THREE.Vector3(0.2, -2.15, -0.2);
 export const BOOMBOX_SCALE = 4.2;
 
 export const BOOMBOX_ACTIVE_POS = new THREE.Vector3(2.35, -0.45, 1.15);
 export const BOOMBOX_ACTIVE_SCALE = 4.2;
 
-export const CAM_POS = new THREE.Vector3(0, 0.7, 4.5);
-export const CAM_TARGET = new THREE.Vector3(-0.15, -0.05, 0);
-
 // ============================================================================
-// POSITIONNEMENT DE LA JAQUETTE AU CLIC (onClick) — À GAUCHE DE L'ÉCRAN
+// JEWEL CASE SÉLECTIONNÉE & OUVERTURE DU CAPOT
 // ============================================================================
 export const SELECTED_CASE_POS = new THREE.Vector3(-1.55, -0.08, 1.35);
-
 export const FACE_OFFSET_ANGLE = Math.PI / 2 + Math.PI;
 
-// ============================================================================
-// OUVERTURE DE CASE_FRONT & TRAJET DU CD
-// ============================================================================
 export const CASE_OPEN_AXIS = 'y';
 export const CASE_OPEN_ANGLE = -0.5;
+export const CASE_CLOSE_AFTER_EJECT_TIME = 0.85; // Referme Case_Front une fois le CD sorti
 
+// ============================================================================
+// ÉTAPE 1 : SORTIE DU CD DE LA JEWEL CASE (REPÈRE LOCAL DE LA JEWEL CASE)
+// ============================================================================
+// Point intermédiaire de sortie (ex. décalage latéral / arrière)
 export const CD_STEP_RIGHT_X = 0.15;
 export const CD_STEP_BACK_Z = -0.65;
 
-export const CD_FLAT_ROTATION = new THREE.Euler(Math.PI / 2, 0, 0);
-export const CD_BOOMBOX_APPROACH_OFFSET = new THREE.Vector3(-0.55, 0.35, 0.35);
-export const CD_BOOMBOX_INSERT_OFFSET = new THREE.Vector3(0, 0.12, 0);
-export const CD_EJECT_SMOOTH = 18;
+// Durée (en secondes) pour aller de la position base -> point de sortie
+export const CD_EJECT_DURATION = 0.4;
+export const CD_EJECT_SMOOTH = 18; // Conservé pour compatibilité
 
-export const CD_BOOMBOX_DROP_OFFSET = new THREE.Vector3(-0.45, 0.25, 0.85);
-export const CD_ARRIVE_THRESHOLD = 0.14;
-export const BOOMBOX_CD_INSERT_OFFSET = new THREE.Vector3(0, 0.12, 0.15);
+// Orientation cible du CD une fois sorti / à plat
+export const CD_FLAT_ROTATION = new THREE.Euler(Math.PI / 2, 0, 0);
+
+// ============================================================================
+// ÉTAPE 2 & 3 : TRAJET VERS LA BOOMBOX & INSERTION (REPÈRE LOCAL DE BOOMBOX)
+// ============================================================================
+// Échelle locale du CD enfant de la boombox (ratio ~ cd_monde / BOOMBOX_SCALE)
+export const BOOMBOX_CD_SCALE = 0.12;
+
+// Point d'arrivée du relais sur la boombox (coordonnées locales à boombox)
+export const CD_BOOMBOX_DROP_OFFSET = new THREE.Vector3(-0.05, 0.06, 0.14);
+export const CD_APPROACH_OFFSET = CD_BOOMBOX_DROP_OFFSET;
+export const CD_BOOMBOX_APPROACH_OFFSET = new THREE.Vector3(-0.55, 0.35, 0.35);
+export const CD_ARRIVE_THRESHOLD = 0.08;
+
+// Durée (en secondes) du trajet constant point de sortie -> point d'arrivée boombox
+export const CD_TRAVEL_TO_BOOMBOX_DURATION = 0.55;
+
+// Point final d'insertion dans la boombox (coordonnées locales à boombox)
+export const BOOMBOX_CD_INSERT_OFFSET = new THREE.Vector3(0, 0.02, 0.02);
+export const CD_BOOMBOX_INSERT_OFFSET = BOOMBOX_CD_INSERT_OFFSET;
+
+// Durée (en secondes) du glissement constant point d'arrivée -> point d'insertion
+export const CD_INSERT_DURATION = 0.45;
+
+// Orientation cible à plat + offset d'axes pour caler les axes Blender / Three.js
 export const BOOMBOX_CD_FLAT_ROTATION = new THREE.Euler(Math.PI / 2, 0, 0);
+export const CD_AXIS_OFFSET = new THREE.Euler(0, 0, 0);
+
+// Paramètres conservés si tu souhaites réactiver une rotation continue plus tard
+export const BOOMBOX_CD_SPIN_AXIS = 'x'; // 'x' | 'y' | 'z'
 export const BOOMBOX_CD_SPIN_SPEED = 4.5;
 
+// ============================================================================
+// SPEAKERS, SCROLL HORIZONTAL & TIMELINE UI
+// ============================================================================
 export const SPEAKERS_PULSE_DELAY = 0.5;
 
-// ============================================================================
-// SCROLL HORIZONTAL DU GROUPE DE JEWEL CASES
-// ============================================================================
 export const SCROLL_SENSITIVITY = 0.0022;
 export const SCROLL_STEP = 1.65;
 export const SCROLL_MAX_X = 3.8;
 export const SCROLL_MIN_X = -3.8;
+
+export const ANIMATION_COMPLETE_TIME = 1.65; // Déclenchement de l'apparition du panneau projet
+export const PLAYER_LOAD_DELAY = 1.8;       // Délai après arrivée/insertion avant affichage du lecteur
+
+export const PROJECT_PANEL_POS = {
+  left: '24px',
+  top: '24px',
+  width: 'min(400px, calc(100vw - 48px))',
+  maxHeight: 'calc(100vh - 48px)',
+};
+
+export const AUDIO_PLAYER_POS = {
+  right: '24px',
+  bottom: '24px',
+  width: 'min(420px, calc(100vw - 48px))',
+};

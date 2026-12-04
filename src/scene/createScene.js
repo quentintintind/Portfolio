@@ -4,8 +4,9 @@ import {
   PROJECTS,
   BOOMBOX_POS,
   BOOMBOX_SCALE,
+  BOOMBOX_CD_SCALE,
   CAM_POS,
-  CAM_TARGET,
+  CAM_TARGET, 
 } from '../data/projects.js';
 
 export function createPortfolioScene() {
@@ -40,10 +41,14 @@ export function createPortfolioScene() {
     scrollTargetX: 0,
   };
 
-  gltfLoader.load(
-    '/models/boombox.glb',
-    (gltf) => {
-      const boombox = gltf.scene;
+  Promise.all([
+    gltfLoader.loadAsync('/models/boombox.glb'),
+    gltfLoader.loadAsync('/models/jewel-case.glb'),
+    gltfLoader.loadAsync('/models/cd.glb'),
+  ])
+    .then(([boomboxGltf, caseGltf, cdGltf]) => {
+      // 1. Boombox
+      const boombox = boomboxGltf.scene;
       boombox.scale.setScalar(BOOMBOX_SCALE);
       boombox.position.copy(BOOMBOX_POS);
       scene.add(boombox);
@@ -54,25 +59,15 @@ export function createPortfolioScene() {
       if (speakersMesh) {
         state.speakersBaseScale = speakersMesh.scale.clone();
       }
-    },
-    undefined,
-    (error) => console.error('Erreur chargement boombox :', error)
-  );
 
-  Promise.all([
-    gltfLoader.loadAsync('/models/jewel-case.glb'),
-    gltfLoader.loadAsync('/models/cd.glb'),
-  ])
-    .then(([caseGltf, cdGltf]) => {
-      // CD dédié à la boombox
-      if (state.boombox && !state.boomboxCd) {
-        const boomboxCd = cdGltf.scene.clone();
-        boomboxCd.visible = false;
-        boomboxCd.scale.setScalar(0.45);
-        state.boombox.add(boomboxCd);
-        state.boomboxCd = boomboxCd;
-      }
+      // 2. CD dédié à la boombox (enfant direct de boombox)
+      const boomboxCd = cdGltf.scene.clone();
+      boomboxCd.visible = false;
+      boomboxCd.scale.setScalar(BOOMBOX_CD_SCALE);
+      boombox.add(boomboxCd);
+      state.boomboxCd = boomboxCd;
 
+      // 3. Jewel cases + CDs individuels
       PROJECTS.forEach((project) => {
         const jewelCase = caseGltf.scene.clone();
         const cd = cdGltf.scene.clone();
@@ -153,7 +148,9 @@ export function createPortfolioScene() {
         items.push(itemData);
       });
     })
-    .catch((error) => console.error('Erreur chargement CD / boîtier :', error));
+    .catch((error) =>
+      console.error('Erreur chargement boombox / CD / boîtier :', error)
+    );
 
   return {
     scene,
