@@ -107,27 +107,53 @@ export function PortfolioApp() {
             transform: translateY(-50%) scale(1.06);
           }
         }
-        .portfolio-scroll-arrow {
-          position: fixed;
-          top: 50%;
-          z-index: 20;
-          width: 42px;
-          height: 42px;
-          border-radius: 999px;
-          border: 1px solid rgba(0, 240, 255, 0.25);
-          background: rgba(10, 15, 24, 0.42);
-          color: #00f0ff;
-          font-size: 20px;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          animation: subtleArrowBlink 2.2s ease-in-out infinite;
-          transition: opacity 0.25s ease, background 0.2s ease;
-        }
-        .portfolio-scroll-arrow:hover {
-          background: rgba(10, 15, 24, 0.72);
-        }
+        .portfolio-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            overflow: hidden;
+            font-family: "Jersey 25", sans-serif;
+            font-weight: 400;
+            font-style: normal;
+          }
+
+          @keyframes subtleArrowBlink {
+            0%, 100% {
+              opacity: 0.35;
+            }
+            50% {
+              opacity: 0.85;
+            }
+          }
+
+          .portfolio-scroll-arrow {
+            position: fixed;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 20;
+            width: 38px;
+            height: 38px;
+            border-radius: 2px;
+            border: 1px solid #8d96a5;
+            background: #1b2028;
+            color: #d96b27;
+            font-family: "Jersey 25", sans-serif;
+            font-size: 20px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: subtleArrowBlink 2.2s ease-in-out infinite;
+          }
+
+          .portfolio-scroll-arrow--left {
+            left: 20px;
+          }
+
+          .portfolio-scroll-arrow--right {
+            right: 20px;
+          }
       `}</style>
 
       {/* Flèche gauche : visible s'il y a des jewel cases vers la gauche */}

@@ -42,12 +42,14 @@ export function AudioPlayerBar({
         right: AUDIO_PLAYER_POS.right,
         bottom: AUDIO_PLAYER_POS.bottom,
         width: AUDIO_PLAYER_POS.width,
-        padding: '16px 18px',
-        background: 'rgba(10, 15, 24, 0.88)',
-        border: '1px solid rgba(0, 240, 255, 0.32)',
-        borderRadius: '14px',
-        color: '#f3f6fa',
-        backdropFilter: 'blur(12px)',
+        padding: '14px 16px',
+        background: '#1b2028',
+        border: '1px solid #8d96a5',
+        borderRadius: '2px',
+        color: '#edf0f5',
+        fontFamily: '"Jersey 25", sans-serif',
+        fontWeight: 400,
+        fontStyle: 'normal',
         zIndex: 30,
         display: 'flex',
         flexDirection: 'column',
@@ -60,13 +62,15 @@ export function AudioPlayerBar({
           justifyContent: 'space-between',
           alignItems: 'baseline',
           gap: '12px',
+          borderBottom: '1px solid #353d4b',
+          paddingBottom: '6px',
         }}
       >
         <div style={{ minWidth: 0 }}>
           <div
             style={{
-              fontWeight: 600,
-              fontSize: '0.98rem',
+              fontWeight: 400,
+              fontSize: '1rem',
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -74,15 +78,15 @@ export function AudioPlayerBar({
           >
             {currentTrack ? currentTrack.title : 'Piste audio'}
           </div>
-          <div style={{ fontSize: '0.8rem', color: '#00f0ff', opacity: 0.9 }}>
+          <div style={{ fontSize: '0.84rem', color: '#d96b27' }}>
             {currentTrack ? currentTrack.artist : ''}
           </div>
         </div>
 
         <span
           style={{
-            fontSize: '0.78rem',
-            opacity: 0.75,
+            fontSize: '0.8rem',
+            color: '#a9b2c0',
             fontVariantNumeric: 'tabular-nums',
             flexShrink: 0,
           }}
@@ -92,7 +96,7 @@ export function AudioPlayerBar({
       </div>
 
       {hasError ? (
-        <div style={{ fontSize: '0.82rem', color: '#ff7b7b' }}>
+        <div style={{ fontSize: '0.85rem', color: '#d65a5a' }}>
           Fichier audio introuvable ou non chargeable.
         </div>
       ) : (
@@ -107,7 +111,7 @@ export function AudioPlayerBar({
             onPointerDown={stopEvent}
             onMouseDown={stopEvent}
             aria-label="Position dans le morceau"
-            style={{ width: '100%', accentColor: '#00f0ff', cursor: 'pointer' }}
+            style={{ width: '100%', accentColor: '#d96b27', cursor: 'pointer' }}
           />
 
           <div
@@ -118,7 +122,7 @@ export function AudioPlayerBar({
               gap: '12px',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               {playlist.length > 1 && (
                 <button
                   type="button"
@@ -136,9 +140,9 @@ export function AudioPlayerBar({
                 style={{
                   ...btnStyle,
                   padding: '5px 12px',
-                  borderColor: 'rgba(0, 240, 255, 0.45)',
-                  color: '#00f0ff',
-                  fontWeight: 600,
+                  borderColor: '#d96b27',
+                  color: '#d96b27',
+                  fontWeight: 400,
                 }}
               >
                 {isPlaying ? 'Pause' : 'Lecture'}
@@ -161,8 +165,8 @@ export function AudioPlayerBar({
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
-                fontSize: '0.78rem',
-                opacity: 0.85,
+                fontSize: '0.8rem',
+                color: '#a9b2c0',
               }}
             >
               <span>Vol</span>
@@ -176,7 +180,7 @@ export function AudioPlayerBar({
                 onPointerDown={stopEvent}
                 onMouseDown={stopEvent}
                 aria-label="Volume"
-                style={{ width: '78px', accentColor: '#00f0ff', cursor: 'pointer' }}
+                style={{ width: '78px', accentColor: '#d96b27', cursor: 'pointer' }}
               />
             </label>
           </div>
@@ -186,11 +190,11 @@ export function AudioPlayerBar({
       {playlist.length > 1 && (
         <div
           style={{
-            borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+            borderTop: '1px solid #353d4b',
             paddingTop: '8px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '4px',
+            gap: '3px',
             maxHeight: '110px',
             overflowY: 'auto',
           }}
@@ -209,12 +213,13 @@ export function AudioPlayerBar({
                   width: '100%',
                   textAlign: 'left',
                   padding: '5px 8px',
-                  borderRadius: '6px',
-                  border: 'none',
+                  borderRadius: '2px',
+                  border: active ? '1px solid #d96b27' : '1px solid transparent',
                   cursor: 'pointer',
-                  fontSize: '0.78rem',
-                  background: active ? 'rgba(0, 240, 255, 0.16)' : 'transparent',
-                  color: active ? '#00f0ff' : '#f3f6fa',
+                  fontFamily: '"Jersey 25", sans-serif',
+                  fontSize: '0.82rem',
+                  background: active ? '#282423' : 'transparent',
+                  color: active ? '#d96b27' : '#edf0f5',
                 }}
               >
                 <span
@@ -226,7 +231,7 @@ export function AudioPlayerBar({
                 >
                   {idx + 1}. {track.title}
                 </span>
-                <span style={{ opacity: 0.7, marginLeft: '8px', flexShrink: 0 }}>
+                <span style={{ color: '#a9b2c0', marginLeft: '8px', flexShrink: 0 }}>
                   {track.artist}
                 </span>
               </button>
@@ -239,11 +244,12 @@ export function AudioPlayerBar({
 }
 
 const btnStyle = {
-  background: 'rgba(255, 255, 255, 0.08)',
-  color: '#f3f6fa',
-  border: '1px solid rgba(255, 255, 255, 0.18)',
-  borderRadius: '8px',
+  background: '#252b36',
+  color: '#edf0f5',
+  border: '1px solid #8d96a5',
+  borderRadius: '2px',
   padding: '4px 9px',
   cursor: 'pointer',
-  fontSize: '0.8rem',
+  fontFamily: '"Jersey 25", sans-serif',
+  fontSize: '0.82rem',
 };

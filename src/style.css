@@ -1,4 +1,19 @@
-* {
+/* Polices : Jersey 25 pour le texte courant, Jacquard 24 Charted pour la lettrine des titres */
+.jersey-25-regular {
+  font-family: "Jersey 25", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.jacquard-24-charted-regular {
+  font-family: "Jacquard 24 Charted", system-ui;
+  font-weight: 400;
+  font-style: normal;
+}
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -9,9 +24,11 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #07090d;
-  color: #f3f6fa;
-  font-family: system-ui, -apple-system, sans-serif;
+  background: #14171c;
+  color: #edf0f5;
+  font-family: "Jersey 25", sans-serif;
+  font-weight: 400;
+  font-style: normal;
 }
 
 #canvas-container {
@@ -22,6 +39,7 @@ body {
   z-index: 1;
 }
 
+/* Titre principal */
 .hero {
   position: fixed;
   top: 24px;
@@ -34,78 +52,100 @@ body {
   font-size: 13px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  opacity: 0.75;
+  color: #a9b2c0;
 }
 
 .hero h1 {
   font-size: 2rem;
   line-height: 1.1;
+  font-weight: 400;
+  color: #edf0f5;
 }
 
+.hero h1::first-letter {
+  font-family: "Jacquard 24 Charted", system-ui;
+  font-size: 1.45em;
+  line-height: 0.85;
+  color: #d96b27;
+  margin-right: 2px;
+}
+
+/* Modale / panneau */
 .modal-overlay {
   position: fixed;
   top: 0;
   left: 0;
   width: 100vw;
   height: 100vh;
-  background: rgba(0, 0, 0, 0.75);
+  background: rgba(10, 12, 15, 0.78);
   display: flex;
   justify-content: center;
   align-items: center;
   z-index: 1000;
-  backdrop-filter: blur(5px);
 }
 
 .modal-content {
-  background: #121824;
-  color: #fff;
+  background: #1b2028;
+  color: #edf0f5;
   width: 90%;
   max-width: 650px;
   max-height: 85vh;
   overflow-y: auto;
-  border-radius: 12px;
+  border-radius: 2px;
   padding: 24px;
   position: relative;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid #8d96a5;
+}
+
+.modal-content h2::first-letter,
+.modal-content h3::first-letter {
+  font-family: "Jacquard 24 Charted", system-ui;
+  font-size: 1.35em;
+  line-height: 0.85;
+  color: #d96b27;
+  margin-right: 2px;
 }
 
 .modal-close {
   position: absolute;
   top: 16px;
   right: 16px;
-  background: transparent;
-  border: none;
-  color: #aaa;
-  font-size: 1.2rem;
+  background: #252b36;
+  border: 1px solid #8d96a5;
+  border-radius: 2px;
+  color: #edf0f5;
+  font-size: 1.1rem;
+  line-height: 1;
+  padding: 4px 8px;
   cursor: pointer;
 }
 
-.modal-close:hover {
-  color: #fff;
-}
-
+/* Blocs de contenu */
 .block-text {
   font-size: 1rem;
-  line-height: 1.6;
-  color: #d1d5db;
+  line-height: 1.5;
+  color: #d6dce6;
   margin-bottom: 16px;
 }
 
 .block-media {
   margin: 20px 0;
   text-align: center;
+  border: 1px solid #353d4b;
+  background: #14171c;
+  padding: 8px;
+  border-radius: 2px;
 }
 
 .block-media img,
 .block-media video {
   width: 100%;
-  border-radius: 8px;
+  border-radius: 2px;
   display: block;
 }
 
 figcaption {
   font-size: 0.85rem;
-  color: #9ca3af;
+  color: #a9b2c0;
   margin-top: 8px;
-  font-style: italic;
 }

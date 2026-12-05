@@ -8,12 +8,13 @@ function MediaBlock({ block }) {
     return (
       <div
         style={{
-          padding: '14px',
-          borderRadius: '8px',
-          background: 'rgba(255, 255, 255, 0.04)',
-          border: '1px solid rgba(255, 255, 255, 0.12)',
-          fontSize: '0.85rem',
-          color: '#cbd5e1',
+          padding: '12px',
+          borderRadius: '2px',
+          background: '#252b36',
+          border: '1px solid #353d4b',
+          fontSize: '0.86rem',
+          color: '#a9b2c0',
+          fontFamily: '"Jersey 25", sans-serif',
         }}
       >
         Média non trouvé
@@ -23,20 +24,35 @@ function MediaBlock({ block }) {
 
   if (block.type === 'image') {
     return (
-      <figure style={{ margin: 0 }}>
+      <figure
+        style={{
+          margin: 0,
+          border: '1px solid #353d4b',
+          background: '#14171c',
+          padding: '6px',
+          borderRadius: '2px',
+        }}
+      >
         <img
           src={block.url}
           alt={block.caption || block.alt || ''}
           onError={() => setFailed(true)}
           style={{
             width: '100%',
-            borderRadius: '8px',
+            borderRadius: '2px',
             display: 'block',
             objectFit: 'cover',
           }}
         />
         {block.caption && (
-          <figcaption style={{ marginTop: '6px', fontSize: '0.78rem', opacity: 0.72 }}>
+          <figcaption
+            style={{
+              marginTop: '6px',
+              fontSize: '0.8rem',
+              color: '#a9b2c0',
+              fontFamily: '"Jersey 25", sans-serif',
+            }}
+          >
             {block.caption}
           </figcaption>
         )}
@@ -46,20 +62,35 @@ function MediaBlock({ block }) {
 
   if (block.type === 'video') {
     return (
-      <figure style={{ margin: 0 }}>
+      <figure
+        style={{
+          margin: 0,
+          border: '1px solid #353d4b',
+          background: '#14171c',
+          padding: '6px',
+          borderRadius: '2px',
+        }}
+      >
         <video
           src={block.url}
           controls
           onError={() => setFailed(true)}
           style={{
             width: '100%',
-            borderRadius: '8px',
+            borderRadius: '2px',
             display: 'block',
             background: '#000',
           }}
         />
         {block.caption && (
-          <figcaption style={{ marginTop: '6px', fontSize: '0.78rem', opacity: 0.72 }}>
+          <figcaption
+            style={{
+              marginTop: '6px',
+              fontSize: '0.8rem',
+              color: '#a9b2c0',
+              fontFamily: '"Jersey 25", sans-serif',
+            }}
+          >
             {block.caption}
           </figcaption>
         )}
@@ -74,23 +105,24 @@ function ModuleBlock({ block }) {
   return (
     <section
       style={{
-        padding: '12px 14px',
-        borderRadius: '10px',
-        background: 'rgba(255, 255, 255, 0.04)',
-        border: '1px solid rgba(255, 255, 255, 0.1)',
+        padding: '10px 12px',
+        borderRadius: '2px',
+        background: '#252b36',
+        border: '1px solid #353d4b',
         display: 'flex',
         flexDirection: 'column',
-        gap: '6px',
+        gap: '4px',
       }}
     >
       {block.title && (
         <h3
           style={{
             margin: 0,
-            fontSize: '0.86rem',
-            fontWeight: 600,
-            letterSpacing: '0.02em',
-            color: '#f8fafc',
+            fontSize: '0.9rem',
+            fontWeight: 400,
+            letterSpacing: '0.04em',
+            color: '#d96b27',
+            textTransform: 'uppercase',
           }}
         >
           {block.title}
@@ -100,9 +132,9 @@ function ModuleBlock({ block }) {
         <p
           style={{
             margin: 0,
-            fontSize: '0.86rem',
-            lineHeight: 1.5,
-            color: '#cbd5e1',
+            fontSize: '0.88rem',
+            lineHeight: 1.4,
+            color: '#edf0f5',
             whiteSpace: 'pre-line',
           }}
         >
@@ -120,21 +152,23 @@ function SkillsBlock({ block }) {
   return (
     <section
       style={{
-        padding: '12px 14px',
-        borderRadius: '10px',
-        background: 'rgba(255, 255, 255, 0.03)',
-        border: '1px solid rgba(255, 255, 255, 0.1)',
+        padding: '10px 12px',
+        borderRadius: '2px',
+        background: '#252b36',
+        border: '1px solid #353d4b',
         display: 'flex',
         flexDirection: 'column',
-        gap: '8px',
+        gap: '6px',
       }}
     >
       <h3
         style={{
           margin: 0,
-          fontSize: '0.84rem',
-          fontWeight: 600,
-          color: '#f8fafc',
+          fontSize: '0.86rem',
+          fontWeight: 400,
+          color: '#a9b2c0',
+          textTransform: 'uppercase',
+          letterSpacing: '0.04em',
         }}
       >
         {block.title || 'Compétences mobilisées'}
@@ -150,13 +184,13 @@ function SkillsBlock({ block }) {
           <span
             key={`${skill}-${idx}`}
             style={{
-              padding: '4px 9px',
-              borderRadius: '999px',
-              fontSize: '0.76rem',
+              padding: '3px 7px',
+              borderRadius: '2px',
+              fontSize: '0.8rem',
               lineHeight: 1.2,
-              color: '#e2e8f0',
-              background: 'rgba(255, 255, 255, 0.08)',
-              border: '1px solid rgba(255, 255, 255, 0.14)',
+              color: '#edf0f5',
+              background: '#14171c',
+              border: '1px solid #353d4b',
             }}
           >
             {skill}
@@ -177,6 +211,11 @@ export function ProjectPanel({ project, isReady = false, onClose }) {
       ? project.blocks
       : [{ type: 'text', content: project.description || '' }];
 
+  // Extraction de la lettrine sur le titre du projet
+  const rawTitle = project.title || '';
+  const firstLetter = rawTitle.charAt(0);
+  const restOfTitle = rawTitle.slice(1);
+
   return (
     <aside
       data-ui-interactive="true"
@@ -190,41 +229,58 @@ export function ProjectPanel({ project, isReady = false, onClose }) {
         top: PROJECT_PANEL_POS.top,
         width: PROJECT_PANEL_POS.width,
         maxHeight: PROJECT_PANEL_POS.maxHeight,
-        padding: '20px',
-        background: 'rgba(11, 15, 22, 0.9)',
-        border: '1px solid rgba(255, 255, 255, 0.14)',
-        borderRadius: '12px',
-        color: '#f4f6f8',
+        padding: '18px',
+        background: '#1b2028',
+        border: '1px solid #8d96a5',
+        borderRadius: '2px',
+        color: '#edf0f5',
+        fontFamily: '"Jersey 25", sans-serif',
+        fontWeight: 400,
+        fontStyle: 'normal',
         zIndex: 25,
         display: 'flex',
         flexDirection: 'column',
-        gap: '14px',
-        backdropFilter: 'blur(12px)',
+        gap: '12px',
         opacity: isVisible ? 1 : 0,
-        transform: isVisible ? 'translateY(0)' : 'translateY(8px)',
+        transform: isVisible ? 'translateY(0)' : 'translateY(6px)',
         pointerEvents: isVisible ? 'auto' : 'none',
-        transition: 'opacity 3.5s ease, transform 0.55s ease',
+        transition: 'opacity 0.35s ease, transform 0.35s ease',
       }}
     >
-      {/* En-tête : croix en haut à droite bien dégagée du titre, description placée sous le titre */}
+      {/* En-tête : titre avec lettrine Jacquard 24 Charted et bouton d'action brut */}
       <div
         style={{
           position: 'relative',
-          paddingRight: '40px',
+          paddingRight: '36px',
           display: 'flex',
           flexDirection: 'column',
-          gap: '8px',
+          gap: '6px',
+          borderBottom: '1px solid #353d4b',
+          paddingBottom: '10px',
         }}
       >
         <h2
           style={{
             margin: 0,
-            fontSize: '1.2rem',
-            lineHeight: 1.25,
-            fontWeight: 600,
+            fontSize: '1.25rem',
+            lineHeight: 1.2,
+            fontWeight: 400,
+            color: '#edf0f5',
           }}
         >
-          {project.title}
+          {firstLetter && (
+            <span
+              style={{
+                fontFamily: '"Jacquard 24 Charted", system-ui',
+                fontSize: '1.35em',
+                color: '#d96b27',
+                marginRight: '2px',
+              }}
+            >
+              {firstLetter}
+            </span>
+          )}
+          {restOfTitle}
         </h2>
 
         {project.description && (
@@ -232,8 +288,8 @@ export function ProjectPanel({ project, isReady = false, onClose }) {
             style={{
               margin: 0,
               fontSize: '0.88rem',
-              lineHeight: 1.45,
-              color: '#cbd5e1',
+              lineHeight: 1.4,
+              color: '#a9b2c0',
             }}
           >
             {project.description}
@@ -249,18 +305,19 @@ export function ProjectPanel({ project, isReady = false, onClose }) {
             position: 'absolute',
             top: 0,
             right: 0,
-            width: '30px',
-            height: '30px',
-            borderRadius: '8px',
-            border: '1px solid rgba(255, 255, 255, 0.18)',
-            background: 'rgba(255, 255, 255, 0.06)',
-            color: '#f4f6f8',
-            fontSize: '18px',
+            width: '28px',
+            height: '28px',
+            borderRadius: '2px',
+            border: '1px solid #8d96a5',
+            background: '#252b36',
+            color: '#edf0f5',
+            fontSize: '16px',
             lineHeight: 1,
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
+            fontFamily: '"Jersey 25", sans-serif',
           }}
         >
           ×
@@ -274,7 +331,7 @@ export function ProjectPanel({ project, isReady = false, onClose }) {
           overflowY: 'auto',
           display: 'flex',
           flexDirection: 'column',
-          gap: '12px',
+          gap: '10px',
           paddingRight: '4px',
         }}
       >
@@ -304,8 +361,8 @@ export function ProjectPanel({ project, isReady = false, onClose }) {
                 style={{
                   margin: 0,
                   fontSize: '0.9rem',
-                  lineHeight: 1.5,
-                  color: '#e2e8f0',
+                  lineHeight: 1.45,
+                  color: '#edf0f5',
                   whiteSpace: 'pre-line',
                 }}
               >
@@ -323,11 +380,11 @@ export function ProjectPanel({ project, isReady = false, onClose }) {
         })}
       </div>
 
-      {/* Bouton pour revenir choisir un autre projet */}
+      {/* Bouton bas de panneau */}
       <div
         style={{
           paddingTop: '10px',
-          borderTop: '1px solid rgba(255, 255, 255, 0.1)',
+          borderTop: '1px solid #353d4b',
           display: 'flex',
           justifyContent: 'flex-end',
         }}
@@ -336,13 +393,14 @@ export function ProjectPanel({ project, isReady = false, onClose }) {
           type="button"
           onClick={onClose}
           style={{
-            padding: '7px 12px',
-            borderRadius: '8px',
-            border: '1px solid rgba(255, 255, 255, 0.2)',
-            background: 'rgba(255, 255, 255, 0.08)',
-            color: '#f4f6f8',
-            fontSize: '0.82rem',
+            padding: '5px 10px',
+            borderRadius: '2px',
+            border: '1px solid #8d96a5',
+            background: '#252b36',
+            color: '#edf0f5',
+            fontSize: '0.84rem',
             cursor: 'pointer',
+            fontFamily: '"Jersey 25", sans-serif',
           }}
         >
           Sélectionner un autre projet

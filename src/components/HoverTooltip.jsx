@@ -10,17 +10,19 @@ export function HoverTooltip({ visible, x, y }) {
         left: x + 14,
         top: y + 14,
         pointerEvents: 'none',
-        background: 'rgba(12, 18, 28, 0.88)',
-        color: '#e8fbff',
-        border: '1px solid rgba(0, 240, 255, 0.45)',
-        borderRadius: '8px',
-        padding: '5px 10px',
+        background: '#1b2028',
+        color: '#edf0f5',
+        border: '1px solid #8d96a5',
+        borderRadius: '2px',
+        padding: '4px 9px',
         fontSize: '13px',
+        fontFamily: '"Jersey 25", sans-serif',
+        fontWeight: 400,
+        fontStyle: 'normal',
         zIndex: 20,
-        backdropFilter: 'blur(6px)',
       }}
     >
-      ouvrir ?
+      <span style={{ color: '#d96b27' }}>›</span> ouvrir ?
     </div>
   );
 }

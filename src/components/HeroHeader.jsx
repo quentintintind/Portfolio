@@ -12,32 +12,47 @@ export function HeroHeader({ visible = true }) {
         zIndex: 15,
         pointerEvents: 'none',
         opacity: visible ? 1 : 0,
-        transform: visible ? 'translateY(0)' : 'translateY(-10px)',
-        transition: 'opacity 0.25s ease, transform 0.25s ease',
+        transform: visible ? 'translateY(0)' : 'translateY(-8px)',
+        transition: 'opacity 0.2s ease, transform 0.2s ease',
         userSelect: 'none',
+        fontFamily: '"Jersey 25", sans-serif',
+        fontWeight: 400,
+        fontStyle: 'normal',
       }}
     >
       <p
         className="subtitle"
         style={{
           margin: '0 0 4px 0',
-          fontSize: '0.82rem',
-          letterSpacing: '0.14em',
+          fontSize: '0.84rem',
+          letterSpacing: '0.12em',
           textTransform: 'uppercase',
-          opacity: 0.72,
+          color: '#a9b2c0',
         }}
       >
         3D • Design • Musique
       </p>
       <h1
+        className="hero-title"
         style={{
           margin: 0,
-          fontSize: 'clamp(1.6rem, 3vw, 2.4rem)',
+          fontSize: 'clamp(1.7rem, 3vw, 2.5rem)',
           lineHeight: 1.05,
-          fontWeight: 700,
+          fontWeight: 400,
+          color: '#edf0f5',
         }}
       >
-        Portfolio
+        <span
+          style={{
+            fontFamily: '"Jacquard 24 Charted", system-ui',
+            fontSize: '1.35em',
+            color: '#d96b27',
+            marginRight: '2px',
+          }}
+        >
+          P
+        </span>
+        ortfolio
       </h1>
     </header>
   );
