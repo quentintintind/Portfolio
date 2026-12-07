@@ -552,10 +552,14 @@ export const BOOMBOX_SCALE = 4.2;
 export const BOOMBOX_ACTIVE_POS = new THREE.Vector3(2.35, -0.45, 1.15);
 export const BOOMBOX_ACTIVE_SCALE = 4.2;
 export const BOOMBOX_SMOOTH_SPEED = 5.2;
+export const ENABLE_DEBUG_AXES = false;
 
 // ============================================================================
 // JEWEL CASE SÉLECTIONNÉE & OUVERTURE DU CAPOT
 // ============================================================================
+
+// On décale le modèle de -0.5 en X pour que le centre du boîtier tombe sur (0,0,0) du casePivot
+export const CASE_ROTATION_OFFSET = new THREE.Vector3(0, 0, -4);
 export const SELECTED_CASE_POS = new THREE.Vector3(-1.55, -0.08, 1.35);
 export const FACE_OFFSET_ANGLE = Math.PI / 2 + Math.PI;
 

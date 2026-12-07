@@ -7,7 +7,9 @@ import {
   BOOMBOX_CD_SCALE,
   CAM_POS,
   CAM_TARGET,
+  CASE_ROTATION_OFFSET,
 } from '../data/projects.js';
+import { attachAllSceneAxes } from './debugAxes.js';
 
 function logBoomboxHierarchy(boombox) {
   if (!boombox) {
@@ -145,9 +147,16 @@ export function createPortfolioScene() {
         const bgPos = new THREE.Vector3(baseX, -0.1, -1.35);
         const baseCaseScale = 0.5;
 
-        jewelCase.scale.setScalar(baseCaseScale);
-        jewelCase.position.copy(basePos);
+        // Groupe pivot centré sur la position de la case
+        const casePivot = new THREE.Group();
+        casePivot.position.copy(basePos);
+        casePivot.rotation.set(0, 0, 0);
+        casePivot.scale.setScalar(baseCaseScale);
+
+        // Offset interne pour recentrer l'axe de rotation du modèle glTF
+        jewelCase.position.copy(CASE_ROTATION_OFFSET);
         jewelCase.rotation.set(0, 0, 0);
+        jewelCase.scale.setScalar(1);
 
         const cdBasePos = new THREE.Vector3(0, -0.05, -0.02);
         cd.position.copy(cdBasePos);
@@ -174,7 +183,8 @@ export function createPortfolioScene() {
         }
 
         jewelCase.add(cd);
-        casesGroup.add(jewelCase);
+        casePivot.add(jewelCase);
+        casesGroup.add(casePivot);
 
         const dirToCam = new THREE.Vector3()
           .subVectors(camera.position, basePos)
@@ -183,6 +193,7 @@ export function createPortfolioScene() {
 
         const itemData = {
           project,
+          casePivot,
           jewelCase,
           cd,
           cdBasePos,
@@ -207,6 +218,9 @@ export function createPortfolioScene() {
 
         items.push(itemData);
       });
+
+      // Attache les axes locaux sur la scène et chaque objet après le chargement complet
+      //attachAllSceneAxes(scene, { size: 0.35, logObjects: true });
     })
     .catch((error) =>
       console.error('Erreur chargement boombox / CD / boîtier :', error)
