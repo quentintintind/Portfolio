@@ -17,7 +17,7 @@ function getProjectTracks(project) {
   return [];
 }
 
-export function useAudioPlaylist(selectedProject, initialVolume = 0.75) {
+export function useAudioPlaylist(selectedProject, isReady = false, initialVolume = 0.75) {
   const audioRef = useRef(null);
   if (!audioRef.current) {
     audioRef.current = new Audio();
@@ -49,6 +49,7 @@ export function useAudioPlaylist(selectedProject, initialVolume = 0.75) {
     audio.volume = Math.max(0, Math.min(1, volume));
   }, [volume]);
 
+  // Chargement de la piste au changement de projet (reste en pause au départ)
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -71,8 +72,15 @@ export function useAudioPlaylist(selectedProject, initialVolume = 0.75) {
     audio.src = tracks[0].url;
     audio.currentTime = 0;
     audio.load();
-    playSafe();
-  }, [selectedProject, playSafe]);
+    setIsPlaying(false);
+  }, [selectedProject]);
+
+  // Déclenchement de la lecture UNIQUEMENT quand isReady devient true (CD rentré dans la boombox)
+  useEffect(() => {
+    if (isReady && selectedProject && playlist.length > 0) {
+      playSafe();
+    }
+  }, [isReady, selectedProject, playlist, playSafe]);
 
   useEffect(() => {
     const audio = audioRef.current;

@@ -549,7 +549,7 @@ export const CAM_TARGET = new THREE.Vector3(-0.15, -0.05, 0);
 export const BOOMBOX_POS = new THREE.Vector3(0.2, -2.15, -0.2);
 export const BOOMBOX_SCALE = 4.2;
 
-export const BOOMBOX_ACTIVE_POS = new THREE.Vector3(2.35, -0.45, 1.15);
+export const BOOMBOX_ACTIVE_POS = new THREE.Vector3(1.35, -0.45, 1.15);
 export const BOOMBOX_ACTIVE_SCALE = 4.2;
 export const BOOMBOX_SMOOTH_SPEED = 5.2;
 export const ENABLE_DEBUG_AXES = false;
@@ -582,7 +582,7 @@ export const CD_CURVE_START_TIME = CD_SLIDE_START_TIME + CD_SLIDE_DURATION;
 export const CD_CURVE_DURATION = 0.9;
 
 export const CD_CURVE_MID_FACTOR = 0.55;
-export const CD_CURVE_LIFT_Y = 0.42;
+export const CD_CURVE_LIFT_Y = 0.62;
 
 // ============================================================================
 // ÉTAPE 3 : RELAIS & INSERTION DANS LA BOOMBOX (REPÈRE LOCAL DE BOOMBOX)

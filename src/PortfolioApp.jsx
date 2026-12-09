@@ -5,6 +5,7 @@ import { HoverTooltip } from './components/HoverTooltip.jsx';
 import { ProjectPanel } from './components/ProjectPanel.jsx';
 import { AudioPlayerBar } from './components/AudioPlayerBar.jsx';
 import { HeroHeader } from './components/HeroHeader.jsx';
+import { SelectPromptBanner } from './components/SelectPromptBanner.jsx';
 
 import {
   SCROLL_MIN_X,
@@ -36,7 +37,7 @@ export function PortfolioApp() {
     isPlayerReady: false,
   });
 
-  const audio = useAudioPlaylist(selectedProject);
+  const audio = useAudioPlaylist(selectedProject,sequenceFlags.isPlayerReady);
 
   // Synchronise la ref avec l'état React et réinitialise la séquence à chaque sélection/fermeture
   useEffect(() => {
@@ -187,6 +188,9 @@ export function PortfolioApp() {
 
       {/* Titre du portfolio */}
       <HeroHeader visible={!selectedProject} />
+
+      {/* Bandeau clignotant en haut pour inviter à choisir un projet */}
+      <SelectPromptBanner visible={!selectedProject} />
 
       {/* Lecteur audio & playlist lié au projet sélectionné */}
       <AudioPlayerBar
