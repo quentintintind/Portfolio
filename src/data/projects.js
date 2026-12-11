@@ -2,8 +2,9 @@ import * as THREE from 'three';
 
 export const CASE_SPACING = 1.1;
 
-// Helper pour encoder proprement les espaces et caractères spéciaux dans l'URL
+// Helpers pour encoder proprement les espaces et caractères spéciaux dans les URLs
 const audioUrl = (path) => encodeURI(`/audio/${path}`);
+const projectMediaUrl = (filename) => encodeURI(`/images/project/${filename}`);
 
 // ============================================================================
 // PISTES AUDIO (NOMS EXACTS DE /public/audio)
@@ -85,7 +86,7 @@ const MODJO_TRACK = {
 };
 
 // ============================================================================
-// PROJETS (DESCRIPTIONS DÉTAILLÉES, MODULES & COMPÉTENCES)
+// PROJETS (COMPÉTENCES EN PREMIER, PUIS MÉDIAS & MODULES)
 // ============================================================================
 const RAW_PROJECTS = [
   {
@@ -108,10 +109,43 @@ const RAW_PROJECTS = [
     ],
     blocks: [
       {
+        type: 'skills',
+        title: 'Compétences mobilisées',
+        items: [
+          'REAPER (Mix & Master)',
+          'Sound Design Neuro & Bass',
+          'Multi-instrumentiste Autodidacte',
+          'Performance DJ & Live',
+          'Sonorisation & DMX',
+          'Direction Artistique',
+        ],
+      },
+      {
+        type: 'image',
+        url: projectMediaUrl('logoaltas.png'),
+        caption: 'Identité visuelle & logotype Altas Echo.',
+      },
+      {
+        type: 'image',
+        url: projectMediaUrl('IMG_20261201_152703_380.jpg'),
+        caption:
+          'Prochain son d’Altas Echo en featuring avec Verso, DJ de Montpellier.',
+      },
+      {
         type: 'module',
         title: 'Parcours & Évolution Scénique',
         content:
           'Débuté en chambre en 2022, le projet prend son envol sur la scène étudiante (tournée Polytech 2025-2026) avant de toucher la scène de Montpellier et d’accéder à des résidences artistiques. Fort d’une solide expérience scénique au sein de groupes de rock, Altas Echo fait danser les foules sur des sonorités hybrides, soutenues par de nombreux DJs en France.',
+      },
+      {
+        type: 'image',
+        url: projectMediaUrl('Screenshot_20260121-184707.png'),
+        caption: 'Altas Echo à Piñata Records à Montpellier en 2025.',
+      },
+      {
+        type: 'image',
+        url: projectMediaUrl('runthatcover.jpeg'),
+        caption: 'Artwork & direction artistique — Single / Release.',
       },
       {
         type: 'module',
@@ -126,82 +160,9 @@ const RAW_PROJECTS = [
           'Au-delà de la production, le projet englobe la sonorisation complète de groupes, l’installation matérielle et la programmation DMX de systèmes lumière, apportant une compréhension globale des contraintes de la scène.',
       },
       {
-        type: 'skills',
-        title: 'Compétences mobilisées',
-        items: [
-          'REAPER (Mix & Master)',
-          'Sound Design Neuro & Bass',
-          'Multi-instrumentiste Autodidacte',
-          'Performance DJ & Live',
-          'Sonorisation & DMX',
-          'Direction Artistique',
-        ],
-      },
-      {
         type: 'image',
-        url: '/images/altasechoprojectcover.png',
-        caption: 'Visuel officiel Altas Echo.',
-      },
-      {
-        type: 'video',
-        url: '/videos/altas-echo-demo.mp4',
-        caption: 'Aperçu session / extrait live.',
-      },
-    ],
-  },
-  {
-    id: 'mini-arcade',
-    title: 'Mini Arcade',
-    description:
-      'Mini borne d’arcade physique en carton et impression 3D intégrant un ESP32 en Bluetooth, une bande-son originale 80s faite à la main et une application Android Kotlin connectée à Firebase.',
-    coverUrl: '/images/MiniArcadeCover.png',
-    audio: {
-      ...ARCADE_PLAYLIST[0],
-      playlist: ARCADE_PLAYLIST,
-    },
-    skills: [
-      'C++ (Firmware ESP32)',
-      'Kotlin (Android)',
-      'Bluetooth Low Latency',
-      'Firebase',
-      'Modélisation 3D & Craft',
-      'Composition BO (Synthwave)',
-    ],
-    blocks: [
-      {
-        type: 'module',
-        title: 'Architecture Hardware & Firmware ESP32',
-        content:
-          'Développement du firmware C++ sur ESP32 gérant la lecture des boutons physiques et une barre de LEDs d’immersion. La communication vers l’application Android s’effectue via un bus Bluetooth haut débit avec des messages légers, garantissant une latence imperceptible pour l’humain.',
-      },
-      {
-        type: 'module',
-        title: 'Application Android & Backend Firebase',
-        content:
-          'Développement de l’application compagnon en Kotlin pour interpréter le bus de commandes Bluetooth et faire tourner les jeux (Snake, Tetris, Space Invaders et une relecture de Pong). Sauvegarde et synchronisation des données sur Firebase.',
-      },
-      {
-        type: 'module',
-        title: 'Direction Artistique & Structure Physique',
-        content:
-          'Design visuel Synthwave des années 80 avec une bande-son originale complète (5 thèmes audio composés sur mesure sans IA). Conception physique combinant structure en carton réalisée à la main et composants imprimés en 3D.',
-      },
-      {
-        type: 'skills',
-        title: 'Compétences mobilisées',
-        items: [
-          'C++ (Firmware ESP32)',
-          'Kotlin (Android)',
-          'Bluetooth Low Latency',
-          'Firebase',
-          'Modélisation 3D & Craft',
-          'Composition BO (Synthwave)',
-        ],
-      },
-      {
-        type: 'image',
-        url: '/images/MiniArcadeCover.png',
-        caption: 'Structure physique & borne d’arcade.',
+        url: projectMediaUrl('WhatsApp Image 2026-11-22 at 14-24-15.jpeg'),
+        caption: 'En action — Set & régie live.',
       },
     ],
   },
@@ -225,10 +186,38 @@ const RAW_PROJECTS = [
     ],
     blocks: [
       {
+        type: 'skills',
+        title: 'Compétences mobilisées',
+        items: [
+          'Flux Réseau NDI',
+          'VJing Resolume Arena',
+          'Blender 3D (Rendu temps réel)',
+          'Réseaux LAN & Multi-PC',
+          'Scénographie & Montage',
+          'Gestion de Projet & Financement',
+        ],
+      },
+      {
+        type: 'video',
+        url: projectMediaUrl('comrecrutementlagone2.mp4'),
+        caption: 'Premier trailer de communication & teasing (La Gône).',
+      },
+      {
         type: 'module',
         title: 'Concept & Récupération Matérielle',
         content:
           'Projet initié en mars par le constat du gaspillage d’anciens moniteurs. Une vingtaine d’écrans vintage ont été récupérés en 1 an afin d’assembler une structure murale d’affichage dynamique destinée à être positionnée derrière le DJ.',
+      },
+      {
+        type: 'image',
+        url: projectMediaUrl('PXL_20261122_155108300.jpg'),
+        caption:
+          'Les écrans du Screen Wall Project et leur disposition envisagée.',
+      },
+      {
+        type: 'image',
+        url: projectMediaUrl('0001.png'),
+        caption: 'Rendu prévisionnel 3D de la structure scénographique (Blender).',
       },
       {
         type: 'module',
@@ -242,133 +231,76 @@ const RAW_PROJECTS = [
         content:
           'Conception de visuels interactifs et boucles 3D sous Blender, synchronisés en temps réel avec le signal audio. Projet financé avec le soutien de l’école et du BDE, ciblant un lancement officiel pour février 2027 à Polytech Lyon.',
       },
-      {
-        type: 'skills',
-        title: 'Compétences mobilisées',
-        items: [
-          'Flux Réseau NDI',
-          'VJing Resolume Arena',
-          'Blender 3D (Rendu temps réel)',
-          'Réseaux LAN & Multi-PC',
-          'Scénographie & Montage',
-          'Gestion de Projet & Financement',
-        ],
-      },
-      {
-        type: 'image',
-        url: '/images/swpcover.png',
-        caption: 'Aperçu du Screen Wall Project.',
-      },
-      {
-        type: 'video',
-        url: '/videos/swp-demo.mp4',
-        caption: 'Démo multi-écrans & flux NDI.',
-      },
     ],
   },
   {
-    id: 'croustracker',
-    title: 'CROUS Tracker',
+    id: 'mini-arcade',
+    title: 'Mini Arcade',
     description:
-      'Application web d’aide aux étudiants centralisant les API des CROUS de France, proposant menus, avis et un LLM exécuté en local pour synthétiser les retours.',
-    coverUrl: '/images/croustrackercover.png',
+      'Mini borne d’arcade physique en carton et impression 3D intégrant un ESP32 en Bluetooth, une bande-son originale 80s faite à la main et une application Android Kotlin connectée à Firebase.',
+    coverUrl: '/images/MiniArcadeCover.png',
     audio: {
-      ...MODJO_TRACK,
-      playlist: [MODJO_TRACK],
+      ...ARCADE_PLAYLIST[0],
+      playlist: ARCADE_PLAYLIST,
     },
     skills: [
-      'Node.js & JavaScript ES6',
-      'Intégration d’API REST',
-      'LLM Local (IA de synthèse)',
-      'Développement Web',
-      'UX / UI Étudiante',
+      'C++ (Firmware ESP32)',
+      'Kotlin (Android)',
+      'Bluetooth Low Latency',
+      'Firebase',
+      'Modélisation 3D & Craft',
+      'Composition BO (Synthwave)',
     ],
     blocks: [
-      {
-        type: 'module',
-        title: 'Centralisation des Données CROUS',
-        content:
-          'Projet d’études libre conçu pour le quotidien étudiant. L’outil s’interface avec les API publiques des CROUS de France pour afficher les menus des restaurants universitaires, les horaires et les informations pratiques.',
-      },
-      {
-        type: 'module',
-        title: 'Traitement d’Avis par LLM Local',
-        content:
-          'Mise en place d’un modèle de langage (LLM) s’exécutant en local sur la machine de déploiement pour analyser et résumer automatiquement les avis déposés par les étudiants sur chaque restaurant.',
-      },
       {
         type: 'skills',
         title: 'Compétences mobilisées',
         items: [
-          'Node.js & JavaScript ES6',
-          'Intégration d’API REST',
-          'LLM Local (IA de synthèse)',
-          'Développement Web',
-          'UX / UI Étudiante',
+          'C++ (Firmware ESP32)',
+          'Kotlin (Android)',
+          'Bluetooth Low Latency',
+          'Firebase',
+          'Modélisation 3D & Craft',
+          'Composition BO (Synthwave)',
         ],
       },
       {
         type: 'image',
-        url: '/images/croustrackercover.png',
-        caption: 'Interface de CROUS Tracker.',
-      },
-      {
-        type: 'video',
-        url: '/videos/croustracker-demo.mp4',
-        caption: 'Démonstration de l’application.',
-      },
-    ],
-  },
-  {
-    id: 'image-vectorisator',
-    title: 'Image Vectorisator',
-    description:
-      'Algorithme bas niveau écrit intégralement en C et mathématiques appliquées, transformant une image matricielle (bitmap) en tracés vectoriels SVG via approximations de Bézier.',
-    coverUrl: '/images/imagevectorisatorcover.png',
-    audio: {
-      ...BLACK_VEIL_TRACK,
-      playlist: [BLACK_VEIL_TRACK],
-    },
-    skills: [
-      'Langage C (Bas niveau)',
-      'Gestion mémoire explicite',
-      'Courbes de Bézier & Mathématiques',
-      'Traitement d’image Bitmap',
-      'Génération SVG',
-    ],
-    blocks: [
-      {
-        type: 'module',
-        title: 'Traitement Mathématique des Contours',
-        content:
-          'Développé dans le cadre d’un cours de mathématiques appliquées, cet outil analyse les pixels d’une image bitmap pour réaliser un détourage dynamique et calculer des approximations par courbes de Bézier.',
+        url: projectMediaUrl('PXL_20261201_155426144.MP.jpg'),
+        caption: 'Borne physique de la Mini Arcade.',
       },
       {
         type: 'module',
-        title: 'Génération SVG & Rigueur C',
+        title: 'Architecture Hardware & Firmware ESP32',
         content:
-          'Transformation du réseau de courbes en un fichier SVG vectoriel parfait, idéal pour redimensionner des logos sans perte. Écrit entièrement en C avec une gestion rigoureuse de la mémoire système.',
+          'Développement du firmware C++ sur ESP32 gérant la lecture des boutons physiques et une barre de LEDs d’immersion. La communication vers l’application Android s’effectue via un bus Bluetooth haut débit avec des messages légers, garantissant une latence imperceptible pour l’humain.',
       },
       {
-        type: 'skills',
-        title: 'Compétences mobilisées',
-        items: [
-          'Langage C (Bas niveau)',
-          'Gestion mémoire explicite',
-          'Courbes de Bézier & Mathématiques',
-          'Traitement d’image Bitmap',
-          'Génération SVG',
-        ],
+        type: 'module',
+        title: 'Application Android & Backend Firebase',
+        content:
+          'Développement de l’application compagnon en Kotlin pour interpréter le bus de commandes Bluetooth et faire tourner les jeux (Snake, Tetris, Space Invaders et une relecture de Pong). Sauvegarde et synchronisation des données sur Firebase.',
       },
       {
         type: 'image',
-        url: '/images/imagevectorisatorcover.png',
-        caption: 'Rendu du vectorisateur d’images.',
+        url: projectMediaUrl('Screenshot_20261126-213546.png'),
+        caption: 'Capture d’écran de l’application en jeu.',
       },
       {
-        type: 'video',
-        url: '/videos/image-vectorisator-demo.mp4',
-        caption: 'Démonstration avant / après vectorisation.',
+        type: 'image',
+        url: projectMediaUrl('Screenshot_20261126-213643.png'),
+        caption: 'Deuxième capture d’écran de l’application en jeu.',
+      },
+      {
+        type: 'module',
+        title: 'Direction Artistique & Structure Physique',
+        content:
+          'Design visuel Synthwave des années 80 avec une bande-son originale complète (5 thèmes audio composés sur mesure sans IA). Conception physique combinant structure en carton réalisée à la main et composants imprimés en 3D.',
+      },
+      {
+        type: 'image',
+        url: '/images/MiniArcadeCover.png',
+        caption: 'Structure physique & borne d’arcade.',
       },
     ],
   },
@@ -391,18 +323,6 @@ const RAW_PROJECTS = [
     ],
     blocks: [
       {
-        type: 'module',
-        title: 'Concept & Botanique Citadine',
-        content:
-          'Projet de création d’entreprise visant à accompagner les citadins dans le jardinage. L’idée repose sur des serres modularables adaptées à chaque type de plante (en commençant par les aromatiques) afin de réduire les coûts.',
-      },
-      {
-        type: 'module',
-        title: 'Modélisation 3D & Stratégie Marketing',
-        content:
-          'Première prise en main de Blender pour concevoir les maquettes 3D de la serre. Élaboration du dossier de création d’entreprise (SWOT, PESTEL) et travail d’expression ayant permis de remporter le prix du public au salon de l’école.',
-      },
-      {
         type: 'skills',
         title: 'Compétences mobilisées',
         items: [
@@ -414,14 +334,117 @@ const RAW_PROJECTS = [
         ],
       },
       {
-        type: 'image',
-        url: '/images/leafcover.png',
-        caption: 'Maquette 3D & concept Leaf.',
+        type: 'video',
+        url: projectMediaUrl('0001-0250.mkv'),
+        caption: 'Animation & maquette 3D de la serre modulaire (Blender).',
       },
       {
-        type: 'video',
-        url: '/videos/leaf-demo.mp4',
-        caption: 'Présentation visuelle du projet.',
+        type: 'module',
+        title: 'Concept & Botanique Citadine',
+        content:
+          'Projet de création d’entreprise visant à accompagner les citadins dans le jardinage. L’idée repose sur des serres modularables adaptées à chaque type de plante (en commençant par les aromatiques) afin de réduire les coûts.',
+      },
+      {
+        type: 'module',
+        title: 'Modélisation 3D & Stratégie Marketing',
+        content:
+          'Première prise en main de Blender pour concevoir les maquettes 3D de la serre. Élaboration du dossier de création d’entreprise (SWOT, PESTEL) et travail d’expression ayant permis de remporter le prix du public au salon de l’école.',
+      },
+    ],
+  },
+  {
+    id: 'croustracker',
+    title: 'CROUS Tracker',
+    description:
+      'Application web d’aide aux étudiants centralisant les API des CROUS de France, proposant menus, avis et un LLM exécuté en local pour synthétiser les retours.',
+    coverUrl: '/images/croustrackercover.png',
+    audio: {
+      ...MODJO_TRACK,
+      playlist: [MODJO_TRACK],
+    },
+    skills: [
+      'Node.js & JavaScript ES6',
+      'Intégration d’API REST',
+      'LLM Local (IA de synthèse)',
+      'Développement Web',
+      'UX / UI Étudiante',
+    ],
+    blocks: [
+      {
+        type: 'skills',
+        title: 'Compétences mobilisées',
+        items: [
+          'Node.js & JavaScript ES6',
+          'Intégration d’API REST',
+          'LLM Local (IA de synthèse)',
+          'Développement Web',
+          'UX / UI Étudiante',
+        ],
+      },
+      {
+        type: 'image',
+        url: projectMediaUrl('logo_CrousTracker_blanc.png'),
+        caption: 'Logotype officiel CROUS Tracker.',
+      },
+      {
+        type: 'module',
+        title: 'Centralisation des Données CROUS',
+        content:
+          'Projet d’études libre conçu pour le quotidien étudiant. L’outil s’interface avec les API publiques des CROUS de France pour afficher les menus des restaurants universitaires, les horaires et les informations pratiques.',
+      },
+      {
+        type: 'module',
+        title: 'Traitement d’Avis par LLM Local',
+        content:
+          'Mise en place d’un modèle de langage (LLM) s’exécutant en local sur la machine de déploiement pour analyser et résumer automatiquement les avis déposés par les étudiants sur chaque restaurant.',
+      },
+    ],
+  },
+  {
+    id: 'image-vectorisator',
+    title: 'Image Vectorisator',
+    description:
+      'Algorithme bas niveau écrit intégralement en C et mathématiques appliquées, transformant une image matricielle (bitmap) en tracés vectoriels SVG via approximations de Bézier.',
+    coverUrl: '/images/imagevectorisatorcover.png',
+    audio: {
+      ...BLACK_VEIL_TRACK,
+      playlist: [BLACK_VEIL_TRACK],
+    },
+    skills: [
+      'Langage C (Bas niveau)',
+      'Gestion mémoire explicite',
+      'Courbes de Bézier & Mathématiques',
+      'Traitement d’image Bitmap',
+      'Génération SVG',
+    ],
+    blocks: [
+      {
+        type: 'skills',
+        title: 'Compétences mobilisées',
+        items: [
+          'Langage C (Bas niveau)',
+          'Gestion mémoire explicite',
+          'Courbes de Bézier & Mathématiques',
+          'Traitement d’image Bitmap',
+          'Génération SVG',
+        ],
+      },
+      {
+        type: 'module',
+        title: 'Traitement Mathématique des Contours',
+        content:
+          'Développé dans le cadre d’un cours de mathématiques appliquées, cet outil analyse les pixels d’une image bitmap pour réaliser un détourage dynamique et calculer des approximations par courbes de Bézier.',
+      },
+      {
+        type: 'module',
+        title: 'Génération SVG & Rigueur C',
+        content:
+          'Transformation du réseau de courbes en un fichier SVG vectoriel parfait, idéal pour redimensionner des logos sans perte. Écrit entièrement en C avec une gestion rigoureuse de la mémoire système.',
+      },
+      {
+        type: 'image',
+        url: '/images/imagevectorisatorcover.png',
+        caption: 'Rendu du vectorisateur d’images.',
       },
     ],
   },
@@ -444,18 +467,6 @@ const RAW_PROJECTS = [
     ],
     blocks: [
       {
-        type: 'module',
-        title: 'Du Transistor au Processeur',
-        content:
-          'Exploration approfondie du matériel informatique : assemblage théorique d’un processeur en partant des transistors, construction des portes logiques élémentaires puis création des composants complexes de calcul.',
-      },
-      {
-        type: 'module',
-        title: 'Compilateur C & Bas Niveau',
-        content:
-          'Développement d’un compilateur traduisant du code C en Assembleur. Traitement de la théorie des langages, de la gestion de la pile d’exécution et de la manipulation directe des registres (en complément de l’architecture ARM).',
-      },
-      {
         type: 'skills',
         title: 'Compétences mobilisées',
         items: [
@@ -467,14 +478,31 @@ const RAW_PROJECTS = [
         ],
       },
       {
+        type: 'module',
+        title: 'Du Transistor au Processeur',
+        content:
+          'Exploration approfondie du matériel informatique : assemblage théorique d’un processeur en partant des transistors, construction des portes logiques élémentaires puis création des composants complexes de calcul.',
+      },
+      {
+        type: 'image',
+        url: projectMediaUrl('alucirc.png'),
+        caption: 'Schéma circuit de l’ALU (Unité Arithmétique et Logique).',
+      },
+      {
+        type: 'module',
+        title: 'Compilateur C & Bas Niveau',
+        content:
+          'Développement d’un compilateur traduisant du code C en Assembleur. Traitement de la théorie des langages, de la gestion de la pile d’exécution et de la manipulation directe des registres (en complément de l’architecture ARM).',
+      },
+      {
+        type: 'image',
+        url: projectMediaUrl('mainboardcirc.png'),
+        caption: 'Schéma général du circuit principal (Mainboard).',
+      },
+      {
         type: 'image',
         url: '/images/struccalcprojet.png',
         caption: 'Schéma & architecture StrucCalc.',
-      },
-      {
-        type: 'video',
-        url: '/videos/struccalc-demo.mp4',
-        caption: 'Démonstration du calcul de structure.',
       },
     ],
   },
@@ -497,6 +525,17 @@ const RAW_PROJECTS = [
     ],
     blocks: [
       {
+        type: 'skills',
+        title: 'Compétences mobilisées',
+        items: [
+          'Théorie des Graphes',
+          'Algorithmique Avancée',
+          'Optimisation Linéaire',
+          'Parcours en Largeur (BFS/DFS)',
+          'Analyse de Complexité',
+        ],
+      },
+      {
         type: 'module',
         title: 'Algorithmique & Théorie des Graphes',
         content:
@@ -509,25 +548,9 @@ const RAW_PROJECTS = [
           'Analyse des performances pour déterminer le compromis idéal entre rapidité de calcul et qualité de la solution (trajet le plus court vs temps d’exécution) selon le contexte d’exploitation.',
       },
       {
-        type: 'skills',
-        title: 'Compétences mobilisées',
-        items: [
-          'Théorie des Graphes',
-          'Algorithmique Avancée',
-          'Optimisation Linéaire',
-          'Parcours en Largeur (BFS/DFS)',
-          'Analyse de Complexité',
-        ],
-      },
-      {
         type: 'image',
         url: '/images/vehiculeroutingproblemecover.png',
         caption: 'Visualisation de graphes et tournées.',
-      },
-      {
-        type: 'video',
-        url: '/videos/vrp-demo.mp4',
-        caption: 'Visualisation de l’optimisation de tournées.',
       },
     ],
   },

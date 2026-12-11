@@ -90,6 +90,7 @@ export function usePortfolioCanvas({
           visible: true,
           x: event.clientX,
           y: event.clientY,
+          project: state.hoveredItem.project ?? state.hoveredItem,
         });
       } else {
         document.body.style.cursor = 'default';

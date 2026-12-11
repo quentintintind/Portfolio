@@ -370,6 +370,45 @@ export function ProjectPanel({ project, isReady = false, onClose }) {
               </p>
             );
           }
+          if (block.type === 'video') {
+            return (
+              <figure
+                style={{
+                  margin: 0,
+                  border: '1px solid #353d4b',
+                  background: '#14171c',
+                  padding: '6px',
+                  borderRadius: '2px',
+                }}
+              >
+                <video
+                  src={block.url}
+                  controls
+                  muted
+                  playsInline
+                  onError={() => setFailed(true)}
+                  style={{
+                    width: '100%',
+                    borderRadius: '2px',
+                    display: 'block',
+                    background: '#000',
+                  }}
+                />
+                {block.caption && (
+                  <figcaption
+                    style={{
+                      marginTop: '6px',
+                      fontSize: '0.8rem',
+                      color: '#a9b2c0',
+                      fontFamily: '"Jersey 25", sans-serif',
+                    }}
+                  >
+                    {block.caption}
+                  </figcaption>
+                )}
+              </figure>
+            );
+          }
 
           return (
             <MediaBlock

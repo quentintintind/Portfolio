@@ -184,7 +184,14 @@ export function PortfolioApp() {
       )}
 
       {/* Tooltip au survol */}
-      <HoverTooltip visible={tooltip.visible} x={tooltip.x} y={tooltip.y} />
+      {/* Tooltip au survol */}
+      <HoverTooltip
+        visible={tooltip.visible}
+        x={tooltip.x}
+        y={tooltip.y}
+        tooltip={tooltip}
+        isSelected={Boolean(selectedProject)}
+      />
 
       {/* Titre du portfolio */}
       <HeroHeader visible={!selectedProject} />
