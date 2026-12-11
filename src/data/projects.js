@@ -84,6 +84,11 @@ const MODJO_TRACK = {
   artist: 'Modjo',
   url: audioUrl('Modjo - Lady (Hear Me Tonight) (Radio Edit) (HQ).mp3'),
 };
+const NO_CHASER_TRACK = {
+  title: 'No Chaser',
+  artist: 'Verso feat. Altas Echo',
+  url: audioUrl('Altas-echo/MASTER 28 Nov v9.wav'),
+};
 
 // ============================================================================
 // PROJETS (COMPÉTENCES EN PREMIER, PUIS MÉDIAS & MODULES)
@@ -96,8 +101,8 @@ const RAW_PROJECTS = [
       'Projet de production Drum & Bass et Bass Music (Dancefloor, Jump-Up, Neurofunk) né en 2022. Alliant sound design complexe autodidacte et performance scénique, Altas Echo s’impose comme une identité forte à la croisée de la puissance technique et de la dynamique live.',
     coverUrl: '/images/altasechoprojectcover.png',
     audio: {
-      ...KERNEL_TRACK,
-      playlist: [KERNEL_TRACK, FOLIE_REMIX_TRACK],
+      ...NO_CHASER_TRACK,
+      playlist: [NO_CHASER_TRACK,KERNEL_TRACK, FOLIE_REMIX_TRACK],
     },
     skills: [
       'REAPER (Mix & Master)',
@@ -605,7 +610,7 @@ export const CD_CURVE_START_TIME = CD_SLIDE_START_TIME + CD_SLIDE_DURATION;
 export const CD_CURVE_DURATION = 0.9;
 
 export const CD_CURVE_MID_FACTOR = 0.55;
-export const CD_CURVE_LIFT_Y = 0.62;
+export const CD_CURVE_LIFT_Y = 1.15;
 
 // ============================================================================
 // ÉTAPE 3 : RELAIS & INSERTION DANS LA BOOMBOX (REPÈRE LOCAL DE BOOMBOX)
