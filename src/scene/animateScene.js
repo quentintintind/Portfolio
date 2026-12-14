@@ -24,7 +24,6 @@ import {
   BOOMBOX_CD_FLAT_ROTATION,
   CD_AXIS_OFFSET,
   CD_EJECT_SMOOTH,
-  SPEAKERS_PULSE_DELAY,
   SCROLL_MIN_X,
   SCROLL_MAX_X,
   ANIMATION_COMPLETE_TIME,
@@ -141,19 +140,32 @@ export function createSceneAnimator({
     }
   };
 
-  const updateSpeakers = (activeState, shouldPulseSpeakers, elapsed, smooth) => {
-    if (!activeState?.speakers || !activeState?.speakersBaseScale) return;
+  const updateSpeakers = (activeState, _shouldPulseSpeakers, _elapsed, smooth) => {
+    const speakers = activeState?.speakers;
+    const baseScale = activeState?.speakersBaseScale;
+    if (!speakers || !baseScale) return;
 
-    const pulseFactor = shouldPulseSpeakers
-      ? 1 + Math.sin(elapsed * 10) * 0.045
-      : 1;
+    const rawAnalysis = activeState?.audioAnalysis;
+    const analysis =
+      rawAnalysis && 'current' in rawAnalysis ? rawAnalysis.current : rawAnalysis;
+    const isAudioLive = Boolean(analysis?.meta?.isActive);
+    const peakFreq = analysis?.peakFreq;
 
+    let scaleFactor = 1;
+    if (isAudioLive && peakFreq) {
+      const wave = Math.sin(peakFreq.phase || 0);
+      const amp = Math.max(0, Math.min(1, peakFreq.amp || 0));
+      const excursion = 0.007 * amp;
+      scaleFactor = 1 + wave * excursion;
+    }
+
+    const fastSmooth = Math.min(1, smooth * 1.6);
     for (const axis of AXES) {
-      const target = activeState.speakersBaseScale[axis] * pulseFactor;
-      activeState.speakers.scale[axis] = THREE.MathUtils.lerp(
-        activeState.speakers.scale[axis],
+      const target = baseScale[axis] * scaleFactor;
+      speakers.scale[axis] = THREE.MathUtils.lerp(
+        speakers.scale[axis],
         target,
-        smooth
+        fastSmooth
       );
     }
   };
@@ -273,7 +285,6 @@ export function createSceneAnimator({
           }
 
           if (t < CD_CURVE_START_TIME) {
-            // Phase 1 : reste enfant de jewelCase et slide de P0 vers P1
             if (item.cd && item.cd.parent !== item.jewelCase) {
               item.jewelCase.attach(item.cd);
             }
@@ -307,7 +318,6 @@ export function createSceneAnimator({
               }
             }
           } else if (activeState?.boombox && item.cd) {
-            // Phase 2 : reparenté à la scène en P1 -> courbe de Bézier P1 -> P2 -> P3
             if (item.cd.parent !== targetScene) {
               targetScene.attach(item.cd);
               item.cdStartQuat = item.cd.quaternion.clone();
@@ -320,23 +330,19 @@ export function createSceneAnimator({
             );
             const u = easeInOutCubic(rawU);
 
-            // P1 : point de sortie exact en espace monde
             p1.set(
               item.cdBasePos.x + CD_SLIDE_OUT_OFFSET.x,
               item.cdBasePos.y + CD_SLIDE_OUT_OFFSET.y,
               item.cdBasePos.z + CD_SLIDE_OUT_OFFSET.z
             ).applyMatrix4(item.jewelCase.matrixWorld);
 
-            // P3 : point d'entrée de la boombox en espace monde
             p3.copy(CD_BOOMBOX_DROP_OFFSET).applyMatrix4(
               activeState.boombox.matrixWorld
             );
 
-            // P2 : point de contrôle intermédiaire pour courber la trajectoire
             p2.lerpVectors(p1, p3, CD_CURVE_MID_FACTOR);
             p2.y += CD_CURVE_LIFT_Y;
 
-            // Quadratic Bézier de P1 -> P2 -> P3
             const oneMinusU = 1 - u;
             bezierPoint
               .set(0, 0, 0)
@@ -374,9 +380,7 @@ export function createSceneAnimator({
             lerpEuler(activeState.boomboxCd, cdTargetEuler, smooth);
           }
 
-          if (t - item.cdArrivedAt >= SPEAKERS_PULSE_DELAY) {
-            shouldPulseSpeakers = true;
-          }
+          shouldPulseSpeakers = true;
           if (t - item.cdArrivedAt >= PLAYER_LOAD_DELAY) {
             nextPlayerReady = true;
           }

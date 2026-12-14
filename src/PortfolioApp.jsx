@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { usePortfolioCanvas } from './hooks/usePortfolioCanvas.js';
 import { useAudioPlaylist } from './hooks/useAudioPlaylist.js';
+import { useAudioAnalyser } from './hooks/useAudioAnalyser.js';
 import { HoverTooltip } from './components/HoverTooltip.jsx';
 import { ProjectPanel } from './components/ProjectPanel.jsx';
 import { AudioPlayerBar } from './components/AudioPlayerBar.jsx';
+import { AudioDebugPanel } from './components/AudioDebugPanel.jsx';
 import { HeroHeader } from './components/HeroHeader.jsx';
 import { SelectPromptBanner } from './components/SelectPromptBanner.jsx';
 
@@ -27,6 +29,8 @@ export function PortfolioApp() {
   const [selectedProject, setSelectedProject] = useState(null);
   const selectedIdRef = useRef(null);
 
+  const [isDebugOpen, setIsDebugOpen] = useState(false);
+
   const [scrollFlags, setScrollFlags] = useState({
     canScrollLeft: false,
     canScrollRight: false,
@@ -37,9 +41,32 @@ export function PortfolioApp() {
     isPlayerReady: false,
   });
 
-  const audio = useAudioPlaylist(selectedProject,sequenceFlags.isPlayerReady);
+  const audioAnalyserRefHolder = useRef(null);
 
-  // Synchronise la ref avec l'état React et réinitialise la séquence à chaque sélection/fermeture
+  const audio = useAudioPlaylist(
+    selectedProject,
+    sequenceFlags.isPlayerReady,
+    0.75,
+    () => {
+      audioAnalyserRefHolder.current?.();
+    }
+  );
+
+  const analyser = useAudioAnalyser(audio.audioElement, {
+    fftSize: 4096,
+    bandCount: 48,
+    initialSmoothing: 0.72,
+    initialGain: 1.15,
+  });
+
+  audioAnalyserRefHolder.current = analyser.ensureAnalyserConnected;
+
+  useEffect(() => {
+    if (sceneStateRef.current) {
+      sceneStateRef.current.audioAnalysis = analyser.analysisRef;
+    }
+  }, [analyser.analysisRef, selectedProject]);
+
   useEffect(() => {
     selectedIdRef.current = selectedProject ? selectedProject.id : null;
     setSequenceFlags({
@@ -56,6 +83,7 @@ export function PortfolioApp() {
     scrollStateRef: sceneStateRef,
     onScrollStateChange: setScrollFlags,
     onSequenceStateChange: setSequenceFlags,
+    audioAnalysisRef: analyser.analysisRef,
   });
 
   useEffect(() => {
@@ -98,66 +126,37 @@ export function PortfolioApp() {
       }}
     >
       <style>{`
+        .portfolio-scroll-arrow {
+          position: fixed;
+          top: 50%;
+          transform: translateY(-50%);
+          z-index: 20;
+          width: 38px;
+          height: 38px;
+          border-radius: 2px;
+          border: 1px solid #8d96a5;
+          background: #1b2028;
+          color: #d96b27;
+          font-family: "Jersey 25", sans-serif;
+          font-size: 20px;
+          line-height: 1;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          animation: subtleArrowBlink 2.2s ease-in-out infinite;
+        }
+
         @keyframes subtleArrowBlink {
           0%, 100% {
-            opacity: 0.22;
-            transform: translateY(-50%) scale(1);
+            opacity: 0.35;
           }
           50% {
-            opacity: 0.62;
-            transform: translateY(-50%) scale(1.06);
+            opacity: 0.85;
           }
         }
-        .portfolio-container {
-            width: 100vw;
-            height: 100vh;
-            position: relative;
-            overflow: hidden;
-            font-family: "Jersey 25", sans-serif;
-            font-weight: 400;
-            font-style: normal;
-          }
-
-          @keyframes subtleArrowBlink {
-            0%, 100% {
-              opacity: 0.35;
-            }
-            50% {
-              opacity: 0.85;
-            }
-          }
-
-          .portfolio-scroll-arrow {
-            position: fixed;
-            top: 50%;
-            transform: translateY(-50%);
-            z-index: 20;
-            width: 38px;
-            height: 38px;
-            border-radius: 2px;
-            border: 1px solid #8d96a5;
-            background: #1b2028;
-            color: #d96b27;
-            font-family: "Jersey 25", sans-serif;
-            font-size: 20px;
-            line-height: 1;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            animation: subtleArrowBlink 2.2s ease-in-out infinite;
-          }
-
-          .portfolio-scroll-arrow--left {
-            left: 20px;
-          }
-
-          .portfolio-scroll-arrow--right {
-            right: 20px;
-          }
       `}</style>
 
-      {/* Flèche gauche : visible s'il y a des jewel cases vers la gauche */}
       {!selectedProject && scrollFlags.canScrollLeft && (
         <button
           type="button"
@@ -170,7 +169,6 @@ export function PortfolioApp() {
         </button>
       )}
 
-      {/* Flèche droite : visible s'il y a des jewel cases vers la droite */}
       {!selectedProject && scrollFlags.canScrollRight && (
         <button
           type="button"
@@ -183,8 +181,6 @@ export function PortfolioApp() {
         </button>
       )}
 
-      {/* Tooltip au survol */}
-      {/* Tooltip au survol */}
       <HoverTooltip
         visible={tooltip.visible}
         x={tooltip.x}
@@ -193,13 +189,20 @@ export function PortfolioApp() {
         isSelected={Boolean(selectedProject)}
       />
 
-      {/* Titre du portfolio */}
       <HeroHeader visible={!selectedProject} />
 
-      {/* Bandeau clignotant en haut pour inviter à choisir un projet */}
       <SelectPromptBanner visible={!selectedProject} />
 
-      {/* Lecteur audio & playlist lié au projet sélectionné */}
+      <AudioDebugPanel
+        isOpen={isDebugOpen}
+        onToggleOpen={() => setIsDebugOpen((prev) => !prev)}
+        analysisRef={analyser.analysisRef}
+        smoothing={analyser.smoothing}
+        onSmoothingChange={analyser.setSmoothing}
+        gain={analyser.gain}
+        onGainChange={analyser.setGain}
+      />
+
       <AudioPlayerBar
         isReady={sequenceFlags.isPlayerReady}
         currentTrack={audio.currentTrack}
@@ -218,7 +221,6 @@ export function PortfolioApp() {
         onPrev={audio.prevTrack}
       />
 
-      {/* Panneau projet au clic */}
       <ProjectPanel
         project={selectedProject}
         isReady={sequenceFlags.isPanelReady}

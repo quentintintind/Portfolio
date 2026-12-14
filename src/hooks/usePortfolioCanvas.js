@@ -13,6 +13,7 @@ export function usePortfolioCanvas({
   scrollStateRef,
   onScrollStateChange,
   onSequenceStateChange,
+  audioAnalysisRef,
 }) {
   useEffect(() => {
     const container = containerRef.current;
@@ -25,6 +26,8 @@ export function usePortfolioCanvas({
       createPortfolioScene();
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+
+    state.audioAnalysis = audioAnalysisRef || { current: null };
 
     if (scrollStateRef) {
       scrollStateRef.current = state;
@@ -177,5 +180,6 @@ export function usePortfolioCanvas({
     scrollStateRef,
     onScrollStateChange,
     onSequenceStateChange,
+    audioAnalysisRef,
   ]);
 }

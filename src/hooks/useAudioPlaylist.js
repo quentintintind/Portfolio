@@ -17,12 +17,19 @@ function getProjectTracks(project) {
   return [];
 }
 
-export function useAudioPlaylist(selectedProject, isReady = false, initialVolume = 0.75) {
+export function useAudioPlaylist(
+  selectedProject,
+  isReady = false,
+  initialVolume = 0.75,
+  onBeforePlay = null
+) {
   const audioRef = useRef(null);
   if (!audioRef.current) {
     audioRef.current = new Audio();
     audioRef.current.preload = 'metadata';
   }
+
+  const hasAutoPlayedRef = useRef(false);
 
   const [playlist, setPlaylist] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -35,13 +42,18 @@ export function useAudioPlaylist(selectedProject, isReady = false, initialVolume
   const playSafe = useCallback(() => {
     const audio = audioRef.current;
     if (!audio || !audio.src) return;
+
+    if (typeof onBeforePlay === 'function') {
+      onBeforePlay();
+    }
+
     const promise = audio.play();
     if (promise && typeof promise.catch === 'function') {
       promise.catch(() => {
         setIsPlaying(false);
       });
     }
-  }, []);
+  }, [onBeforePlay]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -49,10 +61,11 @@ export function useAudioPlaylist(selectedProject, isReady = false, initialVolume
     audio.volume = Math.max(0, Math.min(1, volume));
   }, [volume]);
 
-  // Chargement de la piste au changement de projet (reste en pause au départ)
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
+
+    hasAutoPlayedRef.current = false;
 
     const tracks = getProjectTracks(selectedProject);
     setPlaylist(tracks);
@@ -75,9 +88,14 @@ export function useAudioPlaylist(selectedProject, isReady = false, initialVolume
     setIsPlaying(false);
   }, [selectedProject]);
 
-  // Déclenchement de la lecture UNIQUEMENT quand isReady devient true (CD rentré dans la boombox)
   useEffect(() => {
-    if (isReady && selectedProject && playlist.length > 0) {
+    if (
+      isReady &&
+      selectedProject &&
+      playlist.length > 0 &&
+      !hasAutoPlayedRef.current
+    ) {
+      hasAutoPlayedRef.current = true;
       playSafe();
     }
   }, [isReady, selectedProject, playlist, playSafe]);
@@ -180,6 +198,7 @@ export function useAudioPlaylist(selectedProject, isReady = false, initialVolume
   const currentTrack = playlist[currentIndex] || null;
 
   return {
+    audioElement: audioRef.current,
     playlist,
     currentIndex,
     currentTrack,
