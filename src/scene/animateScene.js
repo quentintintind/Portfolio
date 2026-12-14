@@ -148,15 +148,16 @@ export function createSceneAnimator({
     const rawAnalysis = activeState?.audioAnalysis;
     const analysis =
       rawAnalysis && 'current' in rawAnalysis ? rawAnalysis.current : rawAnalysis;
-    const isAudioLive = Boolean(analysis?.meta?.isActive);
+    const isAudioLive = Boolean(analysis?.isActive);
     const peakFreq = analysis?.peakFreq;
+    const kickBoost = analysis?.transients?.kick || 0;
 
     let scaleFactor = 1;
     if (isAudioLive && peakFreq) {
-      const wave = Math.sin(peakFreq.phase || 0);
+      const positiveWave = (Math.sin(peakFreq.phase || 0) + 1) * 0.5;
       const amp = Math.max(0, Math.min(1, peakFreq.amp || 0));
-      const excursion = 0.007 * amp;
-      scaleFactor = 1 + wave * excursion;
+      const maxExcursion = 0.015; // Ajuste entre 0.04 et 0.10 selon ton rendu
+      scaleFactor = 1 + positiveWave * maxExcursion * amp + kickBoost * 0.03;
     }
 
     const fastSmooth = Math.min(1, smooth * 1.6);

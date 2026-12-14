@@ -13,12 +13,16 @@ const KERNEL_TRACK = {
   title: 'KERNEL',
   artist: 'Altas Echo',
   url: audioUrl('Altas-echo/KERNEL.wav'),
+  bpm: 174,
+  genre: 'Drum & Bass',
 };
 
 const FOLIE_REMIX_TRACK = {
   title: 'À la folie (Remix)',
   artist: 'Altas Echo',
   url: audioUrl('Altas-echo/Remixalalfolie_vo3 .wav'),
+  bpm: 174,
+  genre: 'Drum & Bass',
 };
 
 const ARCADE_PLAYLIST = [
@@ -26,26 +30,37 @@ const ARCADE_PLAYLIST = [
     title: 'Menu Theme',
     artist: 'Mini Arcade BO',
     url: audioUrl('mini-arcadeBO/menu_backgroundmusic.wav'),
+    bpm: 172,
+  genre: 'Jungle',
   },
   {
     title: 'Space Invader Theme',
     artist: 'Mini Arcade BO',
     url: audioUrl('mini-arcadeBO/sapce_invadermusic.wav'),
+    bpm: 95,
+    genre: 'Mid-tempo',
   },
   {
     title: 'Snake Theme',
     artist: 'Mini Arcade BO',
     url: audioUrl('mini-arcadeBO/snake_backgrounmusic.wav'),
+    bpm: 170,
+    genre: 'Drum & Bass',
   },
   {
     title: 'Squash Theme',
     artist: 'Mini Arcade BO',
     url: audioUrl('mini-arcadeBO/squash_backgroundmusic.wav'),
+    bpm: 119,
+    genre: 'Pop-funk',
+
   },
   {
     title: 'Tetris Theme',
     artist: 'Mini Arcade BO',
     url: audioUrl('mini-arcadeBO/tetris_backgroundmusic.wav'),
+    bpm: 140,
+    genre: 'Russian Post-punk',
   },
 ];
 
@@ -53,41 +68,55 @@ const AMERIE_TRACK = {
   title: '1 Thing (DJibouti Dub) [Master]',
   artist: 'Amerie',
   url: audioUrl('Amerie - 1 Thing (DJibouti Dub) [Master].wav'),
+  bpm: 127,
+  genre: 'House / Funk',
 };
 
 const BLACK_VEIL_TRACK = {
   title: 'In The End',
   artist: 'Black Veil Brides',
   url: audioUrl('Black Veil Brides - In The End.mp3'),
+  bpm: 140,
+  genre: 'Rock',
 };
 
 const CALLEN_TRACK = {
   title: 'Break of Dawn (Oscilloscope Music)',
   artist: 'C. Allen',
   url: audioUrl('C. Allen Break of Dawn (Oscilloscope Music).mp3'),
+  bpm: 128,
+  genre: 'OSciloscope / Experimental',
 };
 
 const DAFT_PUNK_TRACK = {
   title: 'Around the World (WESTEND EDIT)',
   artist: 'Daft Punk',
   url: audioUrl('DAFT PUNK - AROUND THE WORLD (WESTEND EDIT).wav'),
+  bpm: 128,
+  genre: 'techhouse',
 };
 
 const JMJ_TRACK = {
   title: 'Fourth Rendez-Vous',
   artist: 'Jean-Michel Jarre',
   url: audioUrl('Jean-Michel Jarre - Fourth Rendez-Vous.mp3'),
+  bpm: 132,
+  genre: 'Progressive Electronic',
 };
 
 const MODJO_TRACK = {
   title: 'Lady (Hear Me Tonight) (Radio Edit) (HQ)',
   artist: 'Modjo',
   url: audioUrl('Modjo - Lady (Hear Me Tonight) (Radio Edit) (HQ).mp3'),
+  bpm: 126,
+  genre: 'French House',
 };
 const NO_CHASER_TRACK = {
   title: 'No Chaser',
   artist: 'Verso feat. Altas Echo',
   url: audioUrl('Altas-echo/MASTER 28 Nov v9.wav'),
+  bpm: 173,
+  genre: 'Drum & Bass',
 };
 
 // ============================================================================
@@ -663,4 +692,15 @@ export const AUDIO_PLAYER_POS = {
   right: '24px',
   bottom: '24px',
   width: 'min(420px, calc(100vw - 48px))',
+};
+
+export const SYNC_CONFIG = {
+  // Fenêtre de détection transitoire / kick & snare (en secondes)
+  transientCooldownSec: 0.085,
+  // Vitesse de décroissance fluide (decay) des enveloppes
+  kickDecayPerSec: 6.5,
+  snareDecayPerSec: 8.0,
+  energyDecayPerSec: 5.0,
+  // Compensation de latence visuelle (secondes) pour caler sur AudioContext.currentTime
+  visualLatencyOffsetSec: 0.015,
 };

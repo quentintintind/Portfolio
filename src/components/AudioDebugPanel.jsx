@@ -69,7 +69,8 @@ export function AudioDebugPanel({
       const snap = analysisRef?.current;
       if (!canvas || !snap) return;
 
-      const isActive = Boolean(snap.meta?.isActive);
+      const isActive = Boolean(snap.isActive);
+      const contextState = snap.contextState || 'uninitialized';
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
       // 1. Visualizer logarithmique 20Hz -> 20kHz
@@ -279,17 +280,19 @@ export function AudioDebugPanel({
       if (now - lastUiSync > 80) {
         lastUiSync = now;
         setBandReadout({
-          sub: isActive ? snap.bands.sub : 0,
-          bass: isActive ? snap.bands.bass : 0,
-          lowMid: isActive ? snap.bands.lowMid : 0,
-          highMid: isActive ? snap.bands.highMid : 0,
-          treble: isActive ? snap.bands.treble : 0,
-          rms: isActive ? snap.bands.rms : 0,
+          sub: isActive ? snap.bands?.sub || 0 : 0,
+          bass: isActive ? snap.bands?.bass || 0 : 0,
+          lowMid: isActive ? snap.bands?.lowMid || 0 : 0,
+          highMid: isActive ? snap.bands?.highMid || 0 : 0,
+          treble: isActive ? snap.bands?.treble || 0 : 0,
+          rms: isActive ? snap.bands?.rms || 0 : 0,
+          kick: isActive ? snap.transients?.kick || 0 : 0,
+          snare: isActive ? snap.transients?.snare || 0 : 0,
           peakHz: isActive ? snap.peakFreq?.hz || 0 : 0,
           peakAmp: isActive ? snap.peakFreq?.amp || 0 : 0,
           oscHz: isActive ? snap.peakFreq?.oscHz || 1.5 : 1.5,
           sineVal: curSine,
-          contextState: snap.meta.contextState,
+          contextState,
           isActive,
         });
       }
