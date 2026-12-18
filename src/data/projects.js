@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 export const CASE_SPACING = 1.1;
+export const BOOMBOX_MODEL_URL = '/models/boombox_v2_sanslight.glb'; // adapte le préfixe selon ton bundler / public/
 
 // Helpers pour encoder proprement les espaces et caractères spéciaux dans les URLs
 const audioUrl = (path) => encodeURI(`/audio/${path}`);
@@ -597,6 +598,15 @@ export const PROJECTS = RAW_PROJECTS.map((project, index) => ({
   x: Number((index * CASE_SPACING - centerOffset).toFixed(2)),
 }));
 
+// ============================================================================
+// CONSTANTES DE SCÈNE, BOÎTIERS & SPEAKERS (À AJOUTER EN BAS DE projects.js)
+// ============================================================================
+export const CASE_BASE_Y = 0;
+export const CASE_BASE_Z = 0;
+export const CASE_HOVER_LIFT_Y = 0.25;
+export const CASE_BG_POS = new THREE.Vector3(0, -0.8, -1.2);
+export const CD_BASE_POS = new THREE.Vector3(0, 0, 0);
+export const JEWEL_CASE_SCALE = 1;
 // ============================================================================
 // CAMÉRA & BOOMBOX (REPOS + ÉTAT ACTIF)
 // ============================================================================

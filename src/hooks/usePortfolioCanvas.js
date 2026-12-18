@@ -5,6 +5,8 @@ import { CAM_TARGET } from '../data/projects.js';
 import { createPortfolioScene } from '../scene/createScene.js';
 import { createSceneAnimator } from '../scene/animateScene.js';
 
+const BOOMBOX_DRAG_SENSITIVITY = 0.008;
+
 export function usePortfolioCanvas({
   containerRef,
   selectedIdRef,
@@ -47,6 +49,10 @@ export function usePortfolioCanvas({
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let downPos = { x: 0, y: 0 };
+    let isDraggingBoombox = false;
+    let boomboxDragStartX = 0;
+    let boomboxDragStartYaw = 0;
+    let boomboxDragMoved = false;
 
     const isInteractiveUiEvent = (event) => {
       if (!event?.target || typeof event.target.closest !== 'function') {
@@ -61,7 +67,26 @@ export function usePortfolioCanvas({
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
     };
 
+    const hitBoombox = (event) => {
+      if (!state.boombox) return false;
+      updatePointer(event);
+      raycaster.setFromCamera(pointer, camera);
+      return raycaster.intersectObject(state.boombox, true).length > 0;
+    };
+
     const handlePointerMove = (event) => {
+      if (isDraggingBoombox) {
+        const dx = event.clientX - boomboxDragStartX;
+        if (Math.abs(dx) > 4) boomboxDragMoved = true;
+        state.boomboxDragYaw =
+          boomboxDragStartYaw + dx * BOOMBOX_DRAG_SENSITIVITY;
+        document.body.style.cursor = 'grabbing';
+        onTooltipChange((prev) =>
+          prev.visible ? { ...prev, visible: false } : prev
+        );
+        return;
+      }
+
       if (isInteractiveUiEvent(event)) {
         if (state.hoveredItem) {
           state.hoveredItem.hovered = false;
@@ -95,6 +120,11 @@ export function usePortfolioCanvas({
           y: event.clientY,
           project: state.hoveredItem.project ?? state.hoveredItem,
         });
+      } else if (hitBoombox(event)) {
+        document.body.style.cursor = 'grab';
+        onTooltipChange((prev) =>
+          prev.visible ? { ...prev, visible: false } : prev
+        );
       } else {
         document.body.style.cursor = 'default';
         onTooltipChange((prev) =>
@@ -105,9 +135,26 @@ export function usePortfolioCanvas({
 
     const handlePointerDown = (event) => {
       downPos = { x: event.clientX, y: event.clientY };
+      boomboxDragMoved = false;
+
+      if (event.button === 0 && !isInteractiveUiEvent(event) && hitBoombox(event)) {
+        isDraggingBoombox = true;
+        boomboxDragStartX = event.clientX;
+        boomboxDragStartYaw = state.boomboxDragYaw ?? 0;
+        document.body.style.cursor = 'grabbing';
+      }
     };
 
     const handlePointerUp = (event) => {
+      const wasDraggingBoombox = isDraggingBoombox;
+      const didMoveBoombox = boomboxDragMoved;
+
+      if (isDraggingBoombox) {
+        isDraggingBoombox = false;
+        boomboxDragMoved = false;
+        document.body.style.cursor = 'default';
+      }
+
       if (isInteractiveUiEvent(event)) return;
 
       const dist = Math.hypot(
@@ -125,7 +172,10 @@ export function usePortfolioCanvas({
         if (hitItem) {
           onSelectProject(hitItem.project);
         }
-      } else if (selectedIdRef.current !== null) {
+      } else if (
+        selectedIdRef.current !== null &&
+        !(wasDraggingBoombox && didMoveBoombox)
+      ) {
         onSelectProject(null);
       }
     };

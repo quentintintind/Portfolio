@@ -14,7 +14,7 @@ import { attachAllSceneAxes } from './debugAxes.js';
 function logBoomboxHierarchy(boombox) {
   if (!boombox) {
     console.warn('[Boombox Log] Aucun objet boombox chargé.');
-    return;
+    return { children: [], byName: {} };
   }
 
   boombox.updateWorldMatrix(true, true);
@@ -23,6 +23,7 @@ function logBoomboxHierarchy(boombox) {
     totalNodes: 0,
     meshes: [],
     materials: new Map(),
+    byName: {},
   };
 
   const pos = new THREE.Vector3();
@@ -31,6 +32,9 @@ function logBoomboxHierarchy(boombox) {
 
   boombox.traverse((node) => {
     summary.totalNodes += 1;
+    if (node.name) {
+      summary.byName[node.name] = node;
+    }
     node.matrixWorld.decompose(pos, quat, scale);
 
     if (node.isMesh) {
@@ -61,11 +65,123 @@ function logBoomboxHierarchy(boombox) {
     }
   });
 
-  console.group('[Boombox Log] Inspection de boombox.glb');
+  const directChildren = boombox.children.map((child) => ({
+    name: child.name || '(sans nom)',
+    type: child.type,
+    childrenCount: child.children.length,
+  }));
+
+  console.group('[Boombox Log] Inspection de boombox_v2_sanslight.glb');
   console.log('Nombre total de nœuds :', summary.totalNodes);
+  console.log('Enfants directs :', directChildren);
   console.table(summary.meshes);
   console.log('Matériaux détectés :', Array.from(summary.materials.values()));
   console.groupEnd();
+
+  return {
+    children: directChildren,
+    byName: summary.byName,
+  };
+}
+
+function extractSpeakerRigV2(boombox, animations = []) {
+  const getSide = (unitName, coneName, capName) => {
+    const unit = boombox.getObjectByName(unitName) || null;
+    const cone = boombox.getObjectByName(coneName) || null;
+    const dustcap = boombox.getObjectByName(capName) || null;
+
+    const morphNames = cone?.morphTargetDictionary
+      ? Object.keys(cone.morphTargetDictionary)
+      : [];
+
+    return {
+      unit,
+      cone,
+      dustcap,
+      baseConePos: cone ? cone.position.clone() : null,
+      baseCapPos: dustcap ? dustcap.position.clone() : null,
+      baseMorph: cone?.morphTargetInfluences
+        ? Array.from(cone.morphTargetInfluences)
+        : [],
+      morphNames,
+    };
+  };
+
+  const rig = {
+    L: getSide('speaker_unit_L', 'spk_cone_L', 'spk_dustcap_L'),
+    R: getSide('speaker_unit_R', 'spk_cone_L001', 'spk_dustcap_L001'),
+    clipNames: animations.map((a) => a.name),
+  };
+
+  console.log('[Boombox V2 Rig]', {
+    clips: rig.clipNames,
+    L: {
+      cone: rig.L.cone?.name || null,
+      morphs: rig.L.morphNames,
+      capParent: rig.L.dustcap?.parent?.name || null,
+    },
+    R: {
+      cone: rig.R.cone?.name || null,
+      morphs: rig.R.morphNames,
+      capParent: rig.R.dustcap?.parent?.name || null,
+    },
+  });
+
+  return rig;
+}
+
+export function setSpeakerExcursion(rig, excursion = 0, axis = 'z') {
+  if (!rig) return;
+
+  ['L', 'R'].forEach((side) => {
+    const s = rig[side];
+    if (!s?.cone) return;
+
+    if (s.cone.morphTargetInfluences && s.morphNames.length > 0) {
+      s.cone.morphTargetInfluences[0] = excursion;
+      if (
+        s.dustcap?.morphTargetInfluences &&
+        s.dustcap.morphTargetInfluences.length > 0
+      ) {
+        s.dustcap.morphTargetInfluences[0] = excursion;
+      }
+      return;
+    }
+
+    if (s.baseConePos) {
+      s.cone.position.copy(s.baseConePos);
+      s.cone.position[axis] += excursion;
+    }
+
+    if (s.dustcap && s.baseCapPos) {
+      const isChildOfCone = s.dustcap.parent === s.cone;
+      s.dustcap.position.copy(s.baseCapPos);
+      if (!isChildOfCone) {
+        s.dustcap.position[axis] += excursion;
+      }
+    }
+  });
+}
+
+export function resetSpeakerExcursion(rig) {
+  if (!rig) return;
+
+  ['L', 'R'].forEach((side) => {
+    const s = rig[side];
+    if (!s) return;
+
+    if (s.cone && s.baseConePos) {
+      s.cone.position.copy(s.baseConePos);
+    }
+    if (s.cone?.morphTargetInfluences && s.baseMorph.length > 0) {
+      s.baseMorph.forEach((val, idx) => {
+        s.cone.morphTargetInfluences[idx] = val;
+      });
+    }
+    if (s.dustcap && s.baseCapPos) {
+      s.dustcap.position.copy(s.baseCapPos);
+    }
+  });
 }
 
 export function createPortfolioScene() {
@@ -80,7 +196,6 @@ export function createPortfolioScene() {
   dirLight.position.set(4, 5, 5);
   scene.add(dirLight);
 
-  // Groupe parent contenant toutes les jewel cases alignées
   const casesGroup = new THREE.Group();
   scene.add(casesGroup);
 
@@ -93,7 +208,12 @@ export function createPortfolioScene() {
   const state = {
     scene,
     boombox: null,
+    boomboxBaseRotY: 0,
+    boomboxDragYaw: 0,
     boomboxCd: null,
+    boomboxChildren: [],
+    boomboxByName: {},
+    speakerRig: null,
     speakers: null,
     speakersBaseScale: null,
     hoveredItem: null,
@@ -102,34 +222,56 @@ export function createPortfolioScene() {
   };
 
   Promise.all([
-    gltfLoader.loadAsync('/models/boombox.glb'),
+    gltfLoader.loadAsync('/models/boombox_v2_sanslight.glb'),
     gltfLoader.loadAsync('/models/jewel-case.glb'),
     gltfLoader.loadAsync('/models/cd.glb'),
   ])
     .then(([boomboxGltf, caseGltf, cdGltf]) => {
-      // 1. Boombox
       const boombox = boomboxGltf.scene;
       boombox.scale.setScalar(BOOMBOX_SCALE);
       boombox.position.copy(BOOMBOX_POS);
       scene.add(boombox);
       state.boombox = boombox;
+      state.boomboxBaseRotY = boombox.rotation.y;
+      state.boomboxDragYaw = 0;
 
-      logBoomboxHierarchy(boombox);
+      boombox.traverse((child) => {
+        if (child.isMesh) {
+          child.userData.isBoombox = true;
+        }
+      });
 
-      const speakersMesh = boombox.getObjectByName('boombox_boombox_speakers_0');
-      state.speakers = speakersMesh || null;
+      const info = logBoomboxHierarchy(boombox);
+      state.boomboxChildren = info.children;
+      state.boomboxByName = info.byName;
+
+      const speakerRig = extractSpeakerRigV2(boombox, boomboxGltf.animations);
+      state.speakerRig = speakerRig;
+
+      if (typeof window !== 'undefined') {
+        window.__boomboxRig = speakerRig;
+        window.__setSpeakerExcursion = (amount, axis = 'z') =>
+          setSpeakerExcursion(speakerRig, amount, axis);
+        window.__resetSpeakerExcursion = () =>
+          resetSpeakerExcursion(speakerRig);
+      }
+
+      const speakersMesh =
+        speakerRig.L.unit ||
+        boombox.getObjectByName('speaker_unit_L') ||
+        boombox.getObjectByName('boombox_boombox_speakers_0') ||
+        null;
+      state.speakers = speakersMesh;
       if (speakersMesh) {
         state.speakersBaseScale = speakersMesh.scale.clone();
       }
 
-      // 2. CD dédié à la boombox (enfant direct de boombox)
       const boomboxCd = cdGltf.scene.clone();
       boomboxCd.visible = false;
       boomboxCd.scale.setScalar(BOOMBOX_CD_SCALE);
       boombox.add(boomboxCd);
       state.boomboxCd = boomboxCd;
 
-      // 3. Jewel cases + CDs individuels
       PROJECTS.forEach((project) => {
         const jewelCase = caseGltf.scene.clone();
         const cd = cdGltf.scene.clone();
@@ -147,13 +289,11 @@ export function createPortfolioScene() {
         const bgPos = new THREE.Vector3(baseX, -0.1, -1.35);
         const baseCaseScale = 0.5;
 
-        // Groupe pivot centré sur la position de la case
         const casePivot = new THREE.Group();
         casePivot.position.copy(basePos);
         casePivot.rotation.set(0, 0, 0);
         casePivot.scale.setScalar(baseCaseScale);
 
-        // Offset interne pour recentrer l'axe de rotation du modèle glTF
         jewelCase.position.copy(CASE_ROTATION_OFFSET);
         jewelCase.rotation.set(0, 0, 0);
         jewelCase.scale.setScalar(1);
@@ -219,8 +359,7 @@ export function createPortfolioScene() {
         items.push(itemData);
       });
 
-      // Attache les axes locaux sur la scène et chaque objet après le chargement complet
-      //attachAllSceneAxes(scene, { size: 0.35, logObjects: true });
+      // attachAllSceneAxes(scene, { size: 0.35, logObjects: true });
     })
     .catch((error) =>
       console.error('Erreur chargement boombox / CD / boîtier :', error)

@@ -120,6 +120,8 @@ export function createSceneAnimator({
     if (activeState?.boombox) {
       const targetPos = hasAnySelected ? BOOMBOX_ACTIVE_POS : BOOMBOX_POS;
       const targetScale = hasAnySelected ? BOOMBOX_ACTIVE_SCALE : BOOMBOX_SCALE;
+      const baseRotY = activeState.boomboxBaseRotY ?? 0;
+      const dragYaw = activeState.boomboxDragYaw ?? 0;
 
       activeState.boombox.position.lerp(targetPos, boomboxSmooth);
       activeState.boombox.scale.setScalar(
@@ -128,6 +130,11 @@ export function createSceneAnimator({
           targetScale,
           boomboxSmooth
         )
+      );
+      activeState.boombox.rotation.y = lerpAngle(
+        activeState.boombox.rotation.y,
+        baseRotY + dragYaw,
+        boomboxSmooth
       );
       activeState.boombox.updateWorldMatrix(true, true);
     }
@@ -140,11 +147,44 @@ export function createSceneAnimator({
     }
   };
 
-  const updateSpeakers = (activeState, _shouldPulseSpeakers, _elapsed, smooth) => {
-    const speakers = activeState?.speakers;
-    const baseScale = activeState?.speakersBaseScale;
-    if (!speakers || !baseScale) return;
+  function getExcursionTargets(activeState) {
+    if (activeState._excursionTargets) {
+      return activeState._excursionTargets;
+    }
 
+    const root = activeState?.boombox || activeState?.scene;
+    const targets = [];
+
+    if (root) {
+      root.traverse((node) => {
+        if (
+          !node.isMesh ||
+          !node.morphTargetDictionary ||
+          !node.morphTargetInfluences
+        ) {
+          return;
+        }
+        const dict = node.morphTargetDictionary;
+        const key =
+          'excursion' in dict
+            ? 'excursion'
+            : Object.keys(dict).find((k) =>
+                k.toLowerCase().includes('excursion')
+              );
+
+        if (key !== undefined) {
+          targets.push({ mesh: node, index: dict[key] });
+        }
+      });
+    }
+
+    if (activeState?.boombox) {
+      activeState._excursionTargets = targets;
+    }
+    return targets;
+  }
+
+  const updateSpeakers = (activeState, _shouldPulseSpeakers, _elapsed, smooth) => {
     const rawAnalysis = activeState?.audioAnalysis;
     const analysis =
       rawAnalysis && 'current' in rawAnalysis ? rawAnalysis.current : rawAnalysis;
@@ -152,15 +192,38 @@ export function createSceneAnimator({
     const peakFreq = analysis?.peakFreq;
     const kickBoost = analysis?.transients?.kick || 0;
 
-    let scaleFactor = 1;
+    let excursionTarget = 0;
     if (isAudioLive && peakFreq) {
       const positiveWave = (Math.sin(peakFreq.phase || 0) + 1) * 0.5;
       const amp = Math.max(0, Math.min(1, peakFreq.amp || 0));
-      const maxExcursion = 0.015; // Ajuste entre 0.04 et 0.10 selon ton rendu
-      scaleFactor = 1 + positiveWave * maxExcursion * amp + kickBoost * 0.03;
+      const maxExcursion = 0.85;
+      excursionTarget = THREE.MathUtils.clamp(
+        positiveWave * maxExcursion * amp + kickBoost * 0.25,
+        0,
+        1
+      );
     }
 
     const fastSmooth = Math.min(1, smooth * 1.6);
+    const targets = getExcursionTargets(activeState);
+
+    if (targets.length > 0) {
+      for (const { mesh, index } of targets) {
+        const current = mesh.morphTargetInfluences[index] ?? 0;
+        mesh.morphTargetInfluences[index] = THREE.MathUtils.lerp(
+          current,
+          excursionTarget,
+          fastSmooth
+        );
+      }
+      return;
+    }
+
+    const speakers = activeState?.speakers;
+    const baseScale = activeState?.speakersBaseScale;
+    if (!speakers || !baseScale) return;
+
+    const scaleFactor = 1 + excursionTarget * 0.04;
     for (const axis of AXES) {
       const target = baseScale[axis] * scaleFactor;
       speakers.scale[axis] = THREE.MathUtils.lerp(
