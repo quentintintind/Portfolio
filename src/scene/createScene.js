@@ -2,12 +2,17 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {
   PROJECTS,
+  BOOMBOX_MODEL_URL,
   BOOMBOX_POS,
   BOOMBOX_SCALE,
   BOOMBOX_CD_SCALE,
+  BOOMBOX_HITBOX_SIZE,
+  BOOMBOX_HITBOX_OFFSET,
   CAM_POS,
   CAM_TARGET,
   CASE_ROTATION_OFFSET,
+  ENABLE_DEBUG_AXES,
+  ENABLE_DEBUG_HITBOXES,
 } from '../data/projects.js';
 import { attachAllSceneAxes } from './debugAxes.js';
 
@@ -107,27 +112,11 @@ function extractSpeakerRigV2(boombox, animations = []) {
     };
   };
 
-  const rig = {
+  return {
     L: getSide('speaker_unit_L', 'spk_cone_L', 'spk_dustcap_L'),
     R: getSide('speaker_unit_R', 'spk_cone_L001', 'spk_dustcap_L001'),
     clipNames: animations.map((a) => a.name),
   };
-
-  console.log('[Boombox V2 Rig]', {
-    clips: rig.clipNames,
-    L: {
-      cone: rig.L.cone?.name || null,
-      morphs: rig.L.morphNames,
-      capParent: rig.L.dustcap?.parent?.name || null,
-    },
-    R: {
-      cone: rig.R.cone?.name || null,
-      morphs: rig.R.morphNames,
-      capParent: rig.R.dustcap?.parent?.name || null,
-    },
-  });
-
-  return rig;
 }
 
 export function setSpeakerExcursion(rig, excursion = 0, axis = 'z') {
@@ -184,8 +173,103 @@ export function resetSpeakerExcursion(rig) {
   });
 }
 
+function createCoverBackground(
+  textureLoader,
+  textureUrl,
+  { scale = 1, clearColor = 0x000000 } = {}
+) {
+  const uniforms = {
+    uMap: { value: null },
+    uResolution: { value: new THREE.Vector2(1, 1) },
+    uImageResolution: { value: new THREE.Vector2(1, 1) },
+    uScale: { value: scale },
+    uClearColor: { value: new THREE.Color(clearColor) },
+  };
+
+  const bgScene = new THREE.Scene();
+  const bgCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+  const bgMaterial = new THREE.ShaderMaterial({
+    uniforms,
+    depthTest: false,
+    depthWrite: false,
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = vec4(position.xy, 0.0, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform vec2 uResolution;
+      uniform vec2 uImageResolution;
+      uniform float uScale;
+      uniform vec3 uClearColor;
+      varying vec2 vUv;
+
+      void main() {
+        float screenAspect = uResolution.x / max(uResolution.y, 1.0);
+        float imageAspect = uImageResolution.x / max(uImageResolution.y, 1.0);
+
+        vec2 ratio = vec2(
+          min(screenAspect / imageAspect, 1.0),
+          min(imageAspect / screenAspect, 1.0)
+        );
+
+        vec2 uv = (vUv - 0.5) * ratio / max(uScale, 0.0001) + 0.5;
+
+        if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
+          gl_FragColor = vec4(uClearColor, 1.0);
+          return;
+        }
+
+        gl_FragColor = texture2D(uMap, uv);
+      }
+    `,
+  });
+
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bgMaterial);
+  bgScene.add(quad);
+
+  const bgTexture = textureLoader.load(textureUrl, (tex) => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    uniforms.uMap.value = tex;
+    const img = tex.image;
+    if (img?.width && img?.height) {
+      uniforms.uImageResolution.value.set(img.width, img.height);
+    }
+  });
+  bgTexture.colorSpace = THREE.SRGBColorSpace;
+
+  return {
+    bgScene,
+    bgCamera,
+    uniforms,
+    resize(width, height) {
+      uniforms.uResolution.value.set(Math.max(width, 1), Math.max(height, 1));
+    },
+    render(renderer, scene, camera) {
+      const prevAutoClear = renderer.autoClear;
+      renderer.autoClear = false;
+      renderer.clear();
+      renderer.render(bgScene, bgCamera);
+      renderer.render(scene, camera);
+      renderer.autoClear = prevAutoClear;
+    },
+  };
+}
+
 export function createPortfolioScene() {
   const scene = new THREE.Scene();
+  scene.background = null;
+
+  const textureLoader = new THREE.TextureLoader();
+  const background = createCoverBackground(
+    textureLoader,
+    '/images/background.png',
+    { scale: 1 }
+  );
 
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1000);
   camera.position.copy(CAM_POS);
@@ -200,17 +284,21 @@ export function createPortfolioScene() {
   scene.add(casesGroup);
 
   const gltfLoader = new GLTFLoader();
-  const textureLoader = new THREE.TextureLoader();
 
   const items = [];
   const clickableMeshes = [];
 
   const state = {
     scene,
+    background,
     boombox: null,
+    boomboxMesh: null,
     boomboxBaseRotY: 0,
     boomboxDragYaw: 0,
     boomboxCd: null,
+    boomboxCdBox: new THREE.Box3(),
+    boomboxCdBoxHelper: null,
+    boomboxHitboxHelper: null,
     boomboxChildren: [],
     boomboxByName: {},
     speakerRig: null,
@@ -219,10 +307,13 @@ export function createPortfolioScene() {
     hoveredItem: null,
     casesGroup,
     scrollTargetX: 0,
+    debugHitboxes: ENABLE_DEBUG_HITBOXES,
   };
 
+  const boomboxUrl = BOOMBOX_MODEL_URL || '/models/boombox_v2_sanslight.glb';
+
   Promise.all([
-    gltfLoader.loadAsync('/models/boombox_v2_sanslight.glb'),
+    gltfLoader.loadAsync(boomboxUrl),
     gltfLoader.loadAsync('/models/jewel-case.glb'),
     gltfLoader.loadAsync('/models/cd.glb'),
   ])
@@ -234,6 +325,27 @@ export function createPortfolioScene() {
       state.boombox = boombox;
       state.boomboxBaseRotY = boombox.rotation.y;
       state.boomboxDragYaw = 0;
+
+      const boomboxMesh =
+        boombox.getObjectByName('boombox_boombox_0') ||
+        boombox.children.find((c) => c.isMesh) ||
+        boombox;
+      state.boomboxMesh = boomboxMesh;
+
+      // Hitbox filaire locale attachée à boombox : suit rotation/position/scale sans AABB gonflée
+      const boomboxHitboxGeo = new THREE.BoxGeometry(
+        BOOMBOX_HITBOX_SIZE.x,
+        BOOMBOX_HITBOX_SIZE.y,
+        BOOMBOX_HITBOX_SIZE.z
+      );
+      const boomboxHitboxHelper = new THREE.LineSegments(
+        new THREE.EdgesGeometry(boomboxHitboxGeo),
+        new THREE.LineBasicMaterial({ color: 0x00f0ff })
+      );
+      boomboxHitboxHelper.position.copy(BOOMBOX_HITBOX_OFFSET);
+      boomboxHitboxHelper.visible = ENABLE_DEBUG_HITBOXES;
+      boombox.add(boomboxHitboxHelper);
+      state.boomboxHitboxHelper = boomboxHitboxHelper;
 
       boombox.traverse((child) => {
         if (child.isMesh) {
@@ -271,6 +383,14 @@ export function createPortfolioScene() {
       boomboxCd.scale.setScalar(BOOMBOX_CD_SCALE);
       boombox.add(boomboxCd);
       state.boomboxCd = boomboxCd;
+
+      const boomboxCdBoxHelper = new THREE.Box3Helper(
+        state.boomboxCdBox,
+        0xffaa00
+      );
+      boomboxCdBoxHelper.visible = false;
+      scene.add(boomboxCdBoxHelper);
+      state.boomboxCdBoxHelper = boomboxCdBoxHelper;
 
       PROJECTS.forEach((project) => {
         const jewelCase = caseGltf.scene.clone();
@@ -359,7 +479,9 @@ export function createPortfolioScene() {
         items.push(itemData);
       });
 
-      // attachAllSceneAxes(scene, { size: 0.35, logObjects: true });
+      if (ENABLE_DEBUG_AXES) {
+        attachAllSceneAxes(scene, { size: 0.35, logObjects: true });
+      }
     })
     .catch((error) =>
       console.error('Erreur chargement boombox / CD / boîtier :', error)
@@ -368,6 +490,7 @@ export function createPortfolioScene() {
   return {
     scene,
     camera,
+    background,
     items,
     clickableMeshes,
     state,

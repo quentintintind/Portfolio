@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { OBB } from 'three/examples/jsm/math/OBB.js';
 import {
   BOOMBOX_POS,
   BOOMBOX_SCALE,
@@ -6,6 +7,8 @@ import {
   BOOMBOX_ACTIVE_SCALE,
   BOOMBOX_SMOOTH_SPEED,
   BOOMBOX_CD_SCALE,
+  BOOMBOX_HITBOX_SIZE,
+  BOOMBOX_HITBOX_OFFSET,
   SELECTED_CASE_POS,
   FACE_OFFSET_ANGLE,
   CASE_OPEN_AXIS,
@@ -28,9 +31,11 @@ import {
   SCROLL_MAX_X,
   ANIMATION_COMPLETE_TIME,
   PLAYER_LOAD_DELAY,
+  ENABLE_DEBUG_HITBOXES,
 } from '../data/projects.js';
 
 const AXES = ['x', 'y', 'z'];
+const HIDE_BOOMBOX_CD_ON_CHASSIS_HIT = true;
 
 function normalizeAngle(angle) {
   let a = angle;
@@ -58,6 +63,7 @@ export function createSceneAnimator({
   renderer,
   scene,
   camera,
+  background,
   items,
   state,
   selectedIdRef,
@@ -75,6 +81,11 @@ export function createSceneAnimator({
   const p3 = new THREE.Vector3();
   const bezierPoint = new THREE.Vector3();
   const boomboxCdTargetLocal = new THREE.Vector3();
+  const obbHalfSize = new THREE.Vector3();
+  const obbWorldCenter = new THREE.Vector3();
+
+  const tempBox = new THREE.Box3();
+  const chassisObb = new OBB();
 
   const frontTargetRot = new THREE.Euler();
   const cdTargetEuler = new THREE.Euler();
@@ -86,6 +97,7 @@ export function createSceneAnimator({
   let lastCanRight = null;
   let lastPanelReady = null;
   let lastPlayerReady = null;
+  let lastDebugLogTime = 0;
   const eps = 0.04;
 
   const updateScroll = (activeState, smooth) => {
@@ -145,6 +157,100 @@ export function createSceneAnimator({
       activeState.boomboxCd.position.copy(CD_BOOMBOX_DROP_OFFSET);
       activeState.boomboxCd.rotation.copy(cdTargetEuler);
     }
+  };
+
+  const updateBoomboxAndCdHitbox = (
+    activeState,
+    hasAnySelected,
+    anyHandedOff,
+    elapsed,
+    activeId
+  ) => {
+    const showDebug = Boolean(activeState?.debugHitboxes ?? ENABLE_DEBUG_HITBOXES);
+    const boombox = activeState?.boombox;
+    const boomboxCd = activeState?.boomboxCd;
+
+    if (activeState?.boomboxHitboxHelper) {
+      activeState.boomboxHitboxHelper.visible = showDebug && Boolean(boombox);
+    }
+
+    if (!boombox || !boomboxCd) {
+      return { insideChassis: false, reason: 'missing_boombox_or_cd' };
+    }
+
+    // 1. OBB de la boombox (suit la rotation/scale du modèle)
+    boombox.updateWorldMatrix(true, false);
+    obbHalfSize.set(
+      BOOMBOX_HITBOX_SIZE.x * boombox.scale.x * 0.5,
+      BOOMBOX_HITBOX_SIZE.y * boombox.scale.y * 0.5,
+      BOOMBOX_HITBOX_SIZE.z * boombox.scale.z * 0.5
+    );
+    obbWorldCenter
+      .copy(BOOMBOX_HITBOX_OFFSET)
+      .applyMatrix4(boombox.matrixWorld);
+
+    chassisObb.center.copy(obbWorldCenter);
+    chassisObb.halfSize.copy(obbHalfSize);
+    chassisObb.rotation.setFromMatrix4(boombox.matrixWorld);
+
+    // 2. AABB simple sur boomboxCd
+    let insideChassis = false;
+    let reason = 'idle_not_handed_off';
+
+    if (!hasAnySelected) {
+      reason = 'no_selected_project';
+      boomboxCd.visible = false;
+    } else if (!anyHandedOff) {
+      reason = 'waiting_bezier_handoff';
+      boomboxCd.visible = false;
+    } else {
+      boomboxCd.visible = true;
+      reason = 'handed_off_visible';
+
+      boomboxCd.updateWorldMatrix(true, true);
+      activeState.boomboxCdBox.setFromObject(boomboxCd);
+      if (!activeState.boomboxCdBox.isEmpty()) {
+        insideChassis = chassisObb.intersectsBox3(activeState.boomboxCdBox);
+        if (HIDE_BOOMBOX_CD_ON_CHASSIS_HIT && insideChassis) {
+          boomboxCd.visible = false;
+          reason = 'hidden_by_chassis_obb_hit';
+        }
+      }
+    }
+
+    if (activeState.boomboxCdBoxHelper) {
+      const showCdHelper = showDebug && boomboxCd.visible;
+      activeState.boomboxCdBoxHelper.visible = showCdHelper;
+      if (showCdHelper) {
+        activeState.boomboxCdBoxHelper.material.color.setHex(
+          insideChassis ? 0xff2a55 : 0xffaa00
+        );
+      }
+    }
+
+    const logsEnabled =
+      showDebug || (typeof window !== 'undefined' && window.__DEBUG_CD_LOGS);
+
+    if (logsEnabled && elapsed - lastDebugLogTime >= 0.5) {
+      lastDebugLogTime = elapsed;
+      const cdCenter = new THREE.Vector3();
+      const cdSize = new THREE.Vector3();
+      activeState.boomboxCdBox.getCenter(cdCenter);
+      activeState.boomboxCdBox.getSize(cdSize);
+      
+      console.log('[CD Debug]', {
+        activeId,
+        boomboxCdVisible: boomboxCd.visible,
+        insideChassis,
+        reason,
+        obbCenter: chassisObb.center.toArray().map((n) => Number(n.toFixed(3))),
+        obbHalfSize: chassisObb.halfSize.toArray().map((n) => Number(n.toFixed(3))),
+        cdCenter: cdCenter.toArray().map((n) => Number(n.toFixed(3))),
+        cdSize: cdSize.toArray().map((n) => Number(n.toFixed(3))),
+      });
+    }
+
+    return { insideChassis, reason };
   };
 
   function getExcursionTargets(activeState) {
@@ -463,6 +569,15 @@ export function createSceneAnimator({
       }
     });
 
+    const anyHandedOff = items.some((it) => it.cdHandedOff);
+    updateBoomboxAndCdHitbox(
+      activeState,
+      hasAnySelected,
+      anyHandedOff,
+      elapsed,
+      activeId
+    );
+
     if (
       typeof onSequenceStateChange === 'function' &&
       (nextPanelReady !== lastPanelReady || nextPlayerReady !== lastPlayerReady)
@@ -476,7 +591,14 @@ export function createSceneAnimator({
     }
 
     updateSpeakers(activeState, shouldPulseSpeakers, elapsed, smooth);
-    renderer.render(scene, camera);
+
+    const bg = background ?? activeState?.background;
+    renderer.clear();
+    if (bg) {
+      renderer.render(bg.bgScene, bg.bgCamera);
+    }
+    renderer.clearDepth();
+    renderer.render(targetScene, camera);
   };
 
   animate();

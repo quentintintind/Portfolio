@@ -619,7 +619,6 @@ export const BOOMBOX_SCALE = 4.2;
 export const BOOMBOX_ACTIVE_POS = new THREE.Vector3(1.35, -0.45, 1.15);
 export const BOOMBOX_ACTIVE_SCALE = 4.2;
 export const BOOMBOX_SMOOTH_SPEED = 5.2;
-export const ENABLE_DEBUG_AXES = false;
 
 // ============================================================================
 // JEWEL CASE SÉLECTIONNÉE & OUVERTURE DU CAPOT
@@ -664,7 +663,7 @@ export const CD_ARRIVE_THRESHOLD = 0.08;
 export const BOOMBOX_CD_INSERT_OFFSET = new THREE.Vector3(0.1, 0.25, -0.1);
 export const CD_BOOMBOX_INSERT_OFFSET = BOOMBOX_CD_INSERT_OFFSET;
 
-export const BOOMBOX_CD_FLAT_ROTATION = new THREE.Euler(Math.PI / 0.001, 0, 1.60);
+export const BOOMBOX_CD_FLAT_ROTATION = new THREE.Euler(0, 0, 1.60);
 export const CD_AXIS_OFFSET = new THREE.Euler(0, 0, 0);
 
 export const CD_EXIT_LOCAL_OFFSET = CD_SLIDE_OUT_OFFSET;
@@ -690,6 +689,17 @@ export const SCROLL_MIN_X = -4.4;
 
 export const ANIMATION_COMPLETE_TIME = 1.65;
 export const PLAYER_LOAD_DELAY = 1.8;
+
+// ============================================================================
+// DEBUG CONSTANTE ZONE
+// ============================================================================
+
+// Passe à false (ou commente) pour masquer les hitboxe
+export const ENABLE_DEBUG_HITBOXES = false;
+export const ENABLE_DEBUG_AXES = false;
+export const BOOMBOX_HITBOX_SIZE = new THREE.Vector3(0.72, 0.45, 0.22);
+export const BOOMBOX_HITBOX_OFFSET = new THREE.Vector3(0, 0.22, 0);
+
 
 export const PROJECT_PANEL_POS = {
   left: '24px',

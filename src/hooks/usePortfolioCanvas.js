@@ -24,7 +24,7 @@ export function usePortfolioCanvas({
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
 
-    const { scene, camera, items, clickableMeshes, state } =
+    const { scene, camera, background, items, clickableMeshes, state } =
       createPortfolioScene();
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
@@ -36,10 +36,14 @@ export function usePortfolioCanvas({
     }
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const dpr = Math.min(window.devicePixelRatio, 2);
+    renderer.setPixelRatio(dpr);
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.autoClear = false;
     container.appendChild(renderer.domElement);
+
+    background?.resize(width * dpr, height * dpr);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.copy(CAM_TARGET);
@@ -188,6 +192,7 @@ export function usePortfolioCanvas({
       renderer,
       scene,
       camera,
+      background,
       items,
       state,
       selectedIdRef,
@@ -199,10 +204,12 @@ export function usePortfolioCanvas({
     const handleResize = () => {
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
+      const nextDpr = Math.min(window.devicePixelRatio, 2);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(nextDpr);
       renderer.setSize(w, h);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      background?.resize(w * nextDpr, h * nextDpr);
     };
     window.addEventListener('resize', handleResize);
 

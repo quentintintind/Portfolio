@@ -123,6 +123,7 @@ export function PortfolioApp() {
         height: '100vh',
         position: 'relative',
         overflow: 'hidden',
+        backgroundColor: '#0e1116',
       }}
     >
       <style>{`
@@ -156,6 +157,7 @@ export function PortfolioApp() {
           }
         }
       `}</style>
+      
 
       {!selectedProject && scrollFlags.canScrollLeft && (
         <button
