@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AUDIO_PLAYER_POS } from '../data/projects.js';
 
 function formatTime(sec) {
@@ -10,6 +10,7 @@ function formatTime(sec) {
 
 export function AudioPlayerBar({
   isReady = true,
+  defaultCompact = true,
   currentTrack,
   playlist,
   currentIndex,
@@ -25,11 +26,109 @@ export function AudioPlayerBar({
   onNext,
   onPrev,
 }) {
+  const [isCompact, setIsCompact] = useState(defaultCompact);
+
   if (!isReady || (!currentTrack && !hasError)) return null;
 
   const stopEvent = (e) => {
     e.stopPropagation();
   };
+
+  const trackTitle = currentTrack ? currentTrack.title : 'Piste audio';
+  const trackArtist = currentTrack ? currentTrack.artist : '';
+
+  if (isCompact) {
+    return (
+      <div
+        data-ui-interactive="true"
+        onClick={stopEvent}
+        onMouseDown={stopEvent}
+        onPointerDown={stopEvent}
+        style={{
+          position: 'fixed',
+          right: AUDIO_PLAYER_POS.right,
+          bottom: AUDIO_PLAYER_POS.bottom,
+          maxWidth: '280px',
+          padding: '6px 10px',
+          background: '#1b2028',
+          border: '1px solid #8d96a5',
+          borderRadius: '2px',
+          color: '#edf0f5',
+          fontFamily: '"Jersey 25", sans-serif',
+          fontWeight: 400,
+          fontStyle: 'normal',
+          zIndex: 30,
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+        }}
+      >
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div
+            style={{
+              fontSize: '0.82rem',
+              lineHeight: 1.1,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {trackTitle}
+          </div>
+          {trackArtist && (
+            <div
+              style={{
+                fontSize: '0.72rem',
+                lineHeight: 1.1,
+                color: '#d96b27',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              {trackArtist}
+            </div>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+          <button
+            type="button"
+            onClick={onTogglePlay}
+            aria-label={isPlaying ? 'Pause' : 'Lecture'}
+            style={{
+              ...compactBtnStyle,
+              borderColor: '#d96b27',
+              color: '#d96b27',
+            }}
+          >
+            {isPlaying ? '❚❚' : '▶'}
+          </button>
+
+          {playlist.length > 1 && (
+            <button
+              type="button"
+              onClick={onNext}
+              aria-label="Piste suivante"
+              style={compactBtnStyle}
+            >
+              ››
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setIsCompact(false)}
+            aria-label="Agrandir le lecteur"
+            title="Mode complet"
+            style={compactBtnStyle}
+          >
+            ▴
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -60,8 +159,8 @@ export function AudioPlayerBar({
         style={{
           display: 'flex',
           justifyContent: 'space-between',
-          alignItems: 'baseline',
-          gap: '12px',
+          alignItems: 'flex-start',
+          gap: '10px',
           borderBottom: '1px solid #353d4b',
           paddingBottom: '6px',
         }}
@@ -76,23 +175,34 @@ export function AudioPlayerBar({
               textOverflow: 'ellipsis',
             }}
           >
-            {currentTrack ? currentTrack.title : 'Piste audio'}
+            {trackTitle}
           </div>
           <div style={{ fontSize: '0.84rem', color: '#d96b27' }}>
-            {currentTrack ? currentTrack.artist : ''}
+            {trackArtist}
           </div>
         </div>
 
-        <span
-          style={{
-            fontSize: '0.8rem',
-            color: '#a9b2c0',
-            fontVariantNumeric: 'tabular-nums',
-            flexShrink: 0,
-          }}
-        >
-          {formatTime(currentTime)} / {formatTime(duration)}
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+          <span
+            style={{
+              fontSize: '0.8rem',
+              color: '#a9b2c0',
+              fontVariantNumeric: 'tabular-nums',
+            }}
+          >
+            {formatTime(currentTime)} / {formatTime(duration)}
+          </span>
+
+          <button
+            type="button"
+            onClick={() => setIsCompact(true)}
+            aria-label="Réduire le lecteur"
+            title="Mode réduit"
+            style={compactBtnStyle}
+          >
+            ▾
+          </button>
+        </div>
       </div>
 
       {hasError ? (
@@ -252,4 +362,11 @@ const btnStyle = {
   cursor: 'pointer',
   fontFamily: '"Jersey 25", sans-serif',
   fontSize: '0.82rem',
+};
+
+const compactBtnStyle = {
+  ...btnStyle,
+  padding: '2px 6px',
+  fontSize: '0.75rem',
+  lineHeight: 1.1,
 };

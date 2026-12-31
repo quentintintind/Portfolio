@@ -1,5 +1,20 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { PROJECT_PANEL_POS } from '../data/projects.js';
+
+const MIN_WIDTH = 280;
+const MAX_WIDTH = 760;
+const MIN_HEIGHT = 220;
+const EDGE_SIZE = 8;
+const CORNER_SIZE = 14;
+
+function parsePx(value, fallback) {
+  if (typeof value === 'number') return value;
+  if (typeof value === 'string') {
+    const parsed = parseFloat(value);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return fallback;
+}
 
 function MediaBlock({ block }) {
   const [failed, setFailed] = useState(false);
@@ -74,6 +89,8 @@ function MediaBlock({ block }) {
         <video
           src={block.url}
           controls
+          muted
+          playsInline
           onError={() => setFailed(true)}
           style={{
             width: '100%',
@@ -202,22 +219,116 @@ function SkillsBlock({ block }) {
 }
 
 export function ProjectPanel({ project, isReady = false, onClose }) {
+  const panelRef = useRef(null);
+  const resizeRef = useRef(null);
+
+  const initialWidth = parsePx(PROJECT_PANEL_POS.width, 380);
+  const initialMaxHeight = parsePx(PROJECT_PANEL_POS.maxHeight, 680);
+  const initialTop = parsePx(PROJECT_PANEL_POS.top, 24);
+  const initialLeft = parsePx(PROJECT_PANEL_POS.left, 24);
+
+  const [size, setSize] = useState({
+    width: initialWidth,
+    height: null, // null = auto jusqu'au premier resize vertical
+  });
+  const [activeEdge, setActiveEdge] = useState(null);
+
+  useEffect(() => {
+    const handlePointerMove = (e) => {
+      const session = resizeRef.current;
+      if (!session) return;
+
+      const dx = e.clientX - session.startX;
+      const dy = e.clientY - session.startY;
+
+      const maxAllowedWidth = Math.min(
+        MAX_WIDTH,
+        window.innerWidth - initialLeft - 16
+      );
+      const maxAllowedHeight = Math.max(
+        MIN_HEIGHT,
+        window.innerHeight - initialTop - 16
+      );
+
+      let nextWidth = session.startWidth;
+      let nextHeight = session.startHeight;
+
+      if (session.edge.includes('e')) {
+        nextWidth = Math.min(
+          maxAllowedWidth,
+          Math.max(MIN_WIDTH, session.startWidth + dx)
+        );
+      }
+      if (session.edge.includes('s')) {
+        nextHeight = Math.min(
+          maxAllowedHeight,
+          Math.max(MIN_HEIGHT, session.startHeight + dy)
+        );
+      }
+
+      setSize({ width: nextWidth, height: nextHeight });
+    };
+
+    const stopResize = () => {
+      if (!resizeRef.current) return;
+      resizeRef.current = null;
+      setActiveEdge(null);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', stopResize);
+    window.addEventListener('pointercancel', stopResize);
+
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', stopResize);
+      window.removeEventListener('pointercancel', stopResize);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+  }, [initialLeft, initialTop]);
+
   if (!project) return null;
 
   const isVisible = Boolean(isReady);
+
+  const startResize = (edge) => (e) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    e.preventDefault();
+
+    const rect = panelRef.current?.getBoundingClientRect();
+    const startWidth = rect?.width ?? size.width;
+    const startHeight = rect?.height ?? initialMaxHeight;
+
+    resizeRef.current = {
+      edge,
+      startX: e.clientX,
+      startY: e.clientY,
+      startWidth,
+      startHeight,
+    };
+    setActiveEdge(edge);
+    document.body.style.cursor =
+      edge === 'se' ? 'nwse-resize' : edge === 'e' ? 'ew-resize' : 'ns-resize';
+    document.body.style.userSelect = 'none';
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
 
   const blocks =
     Array.isArray(project.blocks) && project.blocks.length > 0
       ? project.blocks
       : [{ type: 'text', content: project.description || '' }];
 
-  // Extraction de la lettrine sur le titre du projet
   const rawTitle = project.title || '';
   const firstLetter = rawTitle.charAt(0);
   const restOfTitle = rawTitle.slice(1);
 
   return (
     <aside
+      ref={panelRef}
       data-ui-interactive="true"
       aria-hidden={!isVisible}
       onClick={(e) => e.stopPropagation()}
@@ -227,7 +338,8 @@ export function ProjectPanel({ project, isReady = false, onClose }) {
         position: 'fixed',
         left: PROJECT_PANEL_POS.left,
         top: PROJECT_PANEL_POS.top,
-        width: PROJECT_PANEL_POS.width,
+        width: `${size.width}px`,
+        height: size.height ? `${size.height}px` : 'auto',
         maxHeight: PROJECT_PANEL_POS.maxHeight,
         padding: '18px',
         background: '#1b2028',
@@ -244,10 +356,68 @@ export function ProjectPanel({ project, isReady = false, onClose }) {
         opacity: isVisible ? 1 : 0,
         transform: isVisible ? 'translateY(0)' : 'translateY(6px)',
         pointerEvents: isVisible ? 'auto' : 'none',
-        transition: 'opacity 0.35s ease, transform 0.35s ease',
+        transition: activeEdge
+          ? 'none'
+          : 'opacity 0.35s ease, transform 0.35s ease',
       }}
     >
-      {/* En-tête : titre avec lettrine Jacquard 24 Charted et bouton d'action brut */}
+      {/* Poignée bord droit */}
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Redimensionner la largeur du panneau"
+        onPointerDown={startResize('e')}
+        style={{
+          position: 'absolute',
+          top: 0,
+          right: -EDGE_SIZE / 2,
+          width: `${EDGE_SIZE}px`,
+          height: `calc(100% - ${CORNER_SIZE}px)`,
+          cursor: 'ew-resize',
+          background: activeEdge === 'e' ? 'rgba(217, 107, 39, 0.35)' : 'transparent',
+          zIndex: 2,
+        }}
+      />
+
+      {/* Poignée bord bas */}
+      <div
+        role="separator"
+        aria-orientation="horizontal"
+        aria-label="Redimensionner la hauteur du panneau"
+        onPointerDown={startResize('s')}
+        style={{
+          position: 'absolute',
+          left: 0,
+          bottom: -EDGE_SIZE / 2,
+          width: `calc(100% - ${CORNER_SIZE}px)`,
+          height: `${EDGE_SIZE}px`,
+          cursor: 'ns-resize',
+          background: activeEdge === 's' ? 'rgba(217, 107, 39, 0.35)' : 'transparent',
+          zIndex: 2,
+        }}
+      />
+
+      {/* Poignée coin bas-droit */}
+      <div
+        role="separator"
+        aria-label="Redimensionner la fenêtre"
+        onPointerDown={startResize('se')}
+        style={{
+          position: 'absolute',
+          right: -EDGE_SIZE / 2,
+          bottom: -EDGE_SIZE / 2,
+          width: `${CORNER_SIZE}px`,
+          height: `${CORNER_SIZE}px`,
+          cursor: 'nwse-resize',
+          background:
+            activeEdge === 'se'
+              ? 'rgba(217, 107, 39, 0.5)'
+              : 'linear-gradient(135deg, transparent 55%, rgba(141, 150, 165, 0.55) 55%)',
+          zIndex: 3,
+        }}
+      />
+
+      {/* En-tête */}
       <div
         style={{
           position: 'relative',
@@ -328,6 +498,7 @@ export function ProjectPanel({ project, isReady = false, onClose }) {
       <div
         style={{
           flex: 1,
+          minHeight: 0,
           overflowY: 'auto',
           display: 'flex',
           flexDirection: 'column',
@@ -368,45 +539,6 @@ export function ProjectPanel({ project, isReady = false, onClose }) {
               >
                 {block.content}
               </p>
-            );
-          }
-          if (block.type === 'video') {
-            return (
-              <figure
-                style={{
-                  margin: 0,
-                  border: '1px solid #353d4b',
-                  background: '#14171c',
-                  padding: '6px',
-                  borderRadius: '2px',
-                }}
-              >
-                <video
-                  src={block.url}
-                  controls
-                  muted
-                  playsInline
-                  onError={() => setFailed(true)}
-                  style={{
-                    width: '100%',
-                    borderRadius: '2px',
-                    display: 'block',
-                    background: '#000',
-                  }}
-                />
-                {block.caption && (
-                  <figcaption
-                    style={{
-                      marginTop: '6px',
-                      fontSize: '0.8rem',
-                      color: '#a9b2c0',
-                      fontFamily: '"Jersey 25", sans-serif',
-                    }}
-                  >
-                    {block.caption}
-                  </figcaption>
-                )}
-              </figure>
             );
           }
 
